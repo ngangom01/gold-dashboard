@@ -33,7 +33,7 @@ def to_text(raw):
 def parse(raw):
     text = to_text(raw)
     stand = None
-    m = re.search(r"Stand[^0-9]{0,20}(\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})[^0-9]{0,20}(\d{1,2})[:.](\d{2})", text)
+    m = re.search(r"Stand[^0-9]{0,20}(\d{1,2})\.\s*([A-Za-zäÄ]+)\s+(\d{4})[^0-9]{0,25}(\d{1,2})[:.](\d{2})", text)
     if m and m.group(2).lower() in MONTHS:
         stand = datetime(int(m.group(3)), MONTHS[m.group(2).lower()], int(m.group(1)), int(m.group(4)), int(m.group(5)))
     else:
@@ -41,22 +41,27 @@ def parse(raw):
         if m:
             stand = datetime(int(m.group(3)), int(m.group(2)), int(m.group(1)), int(m.group(4)), int(m.group(5)))
     bars = {}
-    for line in text.splitlines():
-        if "Goldbarren" not in line or "Combi" in line:
+    flat = " ".join(text.split())
+    for chunk in re.split(r"(?=Goldbarren)", flat)[1:]:
+        name = chunk.split("|", 1)[0]
+        if "combi" in name.lower():
             continue
-        name = line.split("Goldbarren", 1)[1]
-        nums = re.findall(NUM, name)
-        if len(nums) < 2:
+        prices = re.findall(r"(" + NUM + r")\s*(?:EUR|€)", chunk[:600])
+        wm = re.search(r"\|\s*(\d{1,3}(?:\.\d{3})*(?:,\d+)?)\s*g\b", chunk[:300])
+        if len(prices) < 2:
             continue
-        label = name.split(nums[0])[0].replace("|", "").strip()
-        key = next((k for k in BARS if label == k or label.startswith(k + " ") or label.replace(" ", "") == k.replace(" ", "")), None)
-        if not key:
+        if wm:
+            w = de_num(wm.group(1)) if "," in wm.group(1) else float(wm.group(1).replace(".", ""))
+        else:  # fall back to the name, e.g. "Goldbarren - 10 Gramm" / "1/1 Unze"
+            nm = re.search(r"(\d{1,3}(?:\.\d{3})*)\s*(?:g|Gramm)\b", name)
+            w = OZ if "Unze" in name else (float(nm.group(1).replace(".", "")) if nm else None)
+        if not w:
             continue
-        a, v = de_num(nums[0]), de_num(nums[1])
-        if a > v:
-            a, v = v, a
-        k = "1 oz" if key == "1/1 Unze" else ("1000 g" if key.startswith("1") and BARS[key] == 1000 else key)
-        bars[k] = [a, v]
+        key = "1 oz" if abs(w - OZ) < 0.5 else f"{round(w):d} g"
+        if key in bars:
+            continue
+        a, v = de_num(prices[0]), de_num(prices[1])
+        bars[key] = [min(a, v), max(a, v)]
     if stand:
         stand = stand.replace(tzinfo=ZoneInfo("Europe/Berlin"))
     return stand, bars, text
