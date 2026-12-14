@@ -13,13 +13,10 @@ permissions:
   id-token: write
   actions: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
   build:
     runs-on: ubuntu-latest
+    concurrency: { group: pages-build, cancel-in-progress: false }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,6 +40,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    concurrency: { group: pages-deploy, cancel-in-progress: false }
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -56,12 +54,12 @@ jobs:
     if: always() && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
-      - name: Wait, then start the next update (unless one is already queued)
+      - name: Wait, then start the next update (unless a newer run exists)
         env:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
         run: |
           sleep 780
-          busy=$(gh run list -R "$REPO" --workflow update.yml --json status,databaseId \
-                 --jq '[.[] | select((.status=="queued" or .status=="pending" or .status=="waiting" or .status=="in_progress") and .databaseId != ${{ github.run_id }})] | length')
-          if [ "$busy" = "0" ]; then gh workflow run update.yml -R "$REPO" --ref main; else echo "another run already queued ($busy)"; fi
+          newer=$(gh run list -R "$REPO" --workflow update.yml -L 10 --json databaseId \
+                  --jq '[.[] | select(.databaseId > ${{ github.run_id }})] | length')
+          if [ "$newer" = "0" ]; then gh workflow run update.yml -R "$REPO" --ref main; else echo "a newer run ($newer) will continue the chain"; fi
