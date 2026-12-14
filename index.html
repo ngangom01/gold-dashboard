@@ -301,6 +301,8 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
 .pf-item .nm{font-weight:600}
 .pf-item .sub{color:var(--muted);font-size:12px}
 .pf-item .val{text-align:right;font-weight:600}
+.pf-item .sub.up,.pf-c .up,table.pf .up{color:var(--up)} .pf-item .sub.down,.pf-c .down,table.pf .down{color:var(--down)}
+.pf-item .gl{font-weight:600;font-size:12.5px;white-space:nowrap}
 .pf-group{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
 .pf-actions{display:flex;gap:10px;flex-wrap:wrap}
 .pf-legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:12px;flex-wrap:wrap}
@@ -991,7 +993,7 @@ function renderPortfolio(){
       const cc=COUNTRY[c].ccy, v=pfVal(it,live), cost=pfCost(it), g=v-cost;
       const w=it.unit==='san'?`${(+it.weight).toLocaleString()} San (${(+it.weight*SAN).toFixed(2)} g)`:`${(+it.weight).toLocaleString()} g`;
       return `<div class="pf-item" data-i="${idx}"><div><div class="nm">${esc(it.name)}</div><div class="sub">${TYPES[it.type]} · ${(+it.qty||1)>1?it.qty+' × ':''}${w} · ${it.carat}K · ${new Date(it.date+'T12:00:00').toLocaleDateString([], {dateStyle:'medium'})}</div><div class="sub">Paid ${fmt(+it.price,it.pccy,it.pccy==='INR'?0:2)}${it.pccy!==cc?' ≈ '+fmt(cost,cc,cc==='INR'?0:2):''}${it.note?' · '+esc(it.note):''}</div></div>
-        <div class="val num">${fmt(v,cc,cc==='INR'?0:2)}<div class="sub ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${pct(cost?g/cost*100:0,1)}</div></div></div>`; }).join('')).join('')}</div>
+        <div class="val num">${fmt(v,cc,cc==='INR'?0:2)}<div class="sub gl ${g>=0?'up':'down'}">${g>=0?'▲ +':'▼ −'}${fmt(Math.abs(g),cc,cc==='INR'?0:2)} · ${pct(cost?g/cost*100:0,1)}</div></div></div>`; }).join('')).join('')}</div>
     <div class="pf-actions" style="margin-top:16px"><button class="btn ghost" id="pfExport">Export backup</button><button class="btn ghost" id="pfImport">Import backup</button></div>
     <p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub, which hosts this public site. Use Export to keep a backup or to move them to another phone or computer.</p>`;
   el.innerHTML=head+top+ctry+chart+list;
