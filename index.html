@@ -141,6 +141,9 @@ table.cb tr.avg td{border-top:1px solid var(--line);font-weight:600}
 .drawer{position:fixed;inset:0;background:rgba(0,0,0,.55);backdrop-filter:blur(4px);display:none;z-index:20}
 .drawer.on{display:block}
 .panel{position:absolute;right:0;top:0;bottom:0;width:min(560px,100%);background:var(--surface);border-left:1px solid var(--line);overflow:auto;padding:22px 20px max(30px,env(safe-area-inset-bottom))}
+.panel{padding-top:calc(env(safe-area-inset-top) + 18px)}
+.panel>div:first-child{position:sticky;top:calc(-1 * (env(safe-area-inset-top) + 18px));z-index:2;background:var(--surface);margin:calc(-1 * (env(safe-area-inset-top) + 18px)) -20px 0;padding:calc(env(safe-area-inset-top) + 14px) 20px 12px;border-bottom:1px solid var(--line2)}
+.panel .iconbtn{width:42px;height:42px;flex:none}
 .panel h2{margin-bottom:4px}
 .set{margin-top:18px;border-top:1px solid var(--line);padding-top:14px}
 .set h4{font-family:var(--serif);font-size:19px;font-weight:600;margin-bottom:8px}
@@ -884,6 +887,7 @@ function showPage(id,scroll){
   if(id==='portfolio'){ renderPortfolio(); syncSoon(); }
   if(scroll) window.scrollTo({top:0});
 }
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); });
 window.addEventListener('hashchange',()=>{ document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); showPage(location.hash.slice(1),true); });
 
 /* ---------- portfolio ---------- */
