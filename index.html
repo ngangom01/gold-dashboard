@@ -372,7 +372,7 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
         <div class="row"><span>INR</span><span class="num" id="sanINR">—</span></div>
       </div>
       <div class="calc">
-        <input type="number" id="calcQty" value="1" min="0" step="0.01" inputmode="decimal" aria-label="Quantity">
+        <input type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,\s]*" id="calcQty" value="1" aria-label="Quantity">
         <select id="calcUnit" aria-label="Unit"><option value="2.915953">San</option><option value="1">gram</option><option value="10">10 g bar</option><option value="31.1034768">troy oz</option><option value="11.6638">tola</option></select>
         <span>=</span><output id="calcOut" class="num">—</output>
       </div>
@@ -444,14 +444,14 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
       <label>Kept in<select name="country"><option value="DE">Germany</option><option value="IN">India</option></select></label>
     </div>
     <div class="row2">
-      <label>Weight (each piece)<div class="inline"><input name="weight" type="number" step="any" min="0" inputmode="decimal" required><select name="unit" style="width:auto"><option value="g">g</option><option value="san">San</option></select></div><span class="hint" id="pfWHint"></span></label>
+      <label>Weight (each piece)<div class="inline"><input name="weight" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,\s]*" placeholder="2,5" required><select name="unit" style="width:auto"><option value="g">g</option><option value="san">San</option></select></div><span class="hint" id="pfWHint"></span></label>
       <label>Pieces<input name="qty" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
     </div>
     <div class="row2">
       <label>Carat<select name="carat"><option value="24">24K · 999</option><option value="22">22K · 916</option><option value="21">21K · 875</option><option value="18">18K · 750</option><option value="14">14K · 585</option></select></label>
       <label>Purchase date<input name="date" type="date" required></label>
     </div>
-    <label>Price paid (total for all pieces)<div class="inline"><input name="price" type="number" step="any" min="0" inputmode="decimal" required><select name="pccy" style="width:auto"><option value="EUR">EUR</option><option value="INR">INR</option></select></div><span class="hint" id="pfPHint"></span></label>
+    <label>Price paid (total for all pieces)<div class="inline"><input name="price" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,\s]*" placeholder="1.620,50" required><select name="pccy" style="width:auto"><option value="EUR">EUR</option><option value="INR">INR</option></select></div><span class="hint" id="pfPHint"></span></label>
     <label>Note (optional)<input name="note" maxlength="120" placeholder="Dealer, invoice no., hallmark…"></label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="pfDelete" hidden>Delete</button></div>
   </form>
@@ -671,7 +671,7 @@ function renderReactor(dir){
 }
 function renderCalc(){
   const g=usdPerGram(); if(!g) return;
-  const grams=(+$('calcQty').value||0)*(+$('calcUnit').value);
+  const grams=(num($('calcQty').value)||0)*(+$('calcUnit').value);
   const usd=grams*g, P=primary(), order=[P,...['INR','EUR','USD'].filter(c=>c!==P)];
   $('calcOut').textContent=order.map(c=>fmt(conv(usd,'USD',c),c,c==='INR'?0:2)).join(' · ');
 }
@@ -836,12 +836,12 @@ function drawChart(){
 /* ---------- settings ---------- */
 function renderSettings(){
   $('setBody').innerHTML=MARKETS.map(m=>`<div class="set"><h4>${m.city} <span style="color:var(--muted);font-family:var(--sans);font-size:12px">${m.ccy}</span></h4><div class="grid">
-    ${FIELDS.map(([k,l])=>`<label>${l}<input type="number" step="0.1" data-m="${m.id}" data-k="${k}" value="${S.cfg[m.id][k]}"></label>`).join('')}</div></div>`).join('');
+    ${FIELDS.map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" autocomplete="off" data-m="${m.id}" data-k="${k}" value="${S.cfg[m.id][k]}"></label>`).join('')}</div></div>`).join('');
 }
 $('openSet').onclick=()=>{renderSettings();$('drawer').classList.add('on')};
 $('closeSet').onclick=()=>$('drawer').classList.remove('on');
 $('drawer').onclick=e=>{if(e.target.id==='drawer')$('drawer').classList.remove('on')};
-$('saveSet').onclick=()=>{document.querySelectorAll('#setBody input').forEach(i=>{S.cfg[i.dataset.m][i.dataset.k]=parseFloat(i.value)||0}); save('cfg',S.cfg); $('drawer').classList.remove('on'); renderAll();};
+$('saveSet').onclick=()=>{document.querySelectorAll('#setBody input').forEach(i=>{S.cfg[i.dataset.m][i.dataset.k]=num(i.value)||0}); save('cfg',S.cfg); $('drawer').classList.remove('on'); renderAll();};
 $('resetSet').onclick=()=>{MARKETS.forEach(m=>S.cfg[m.id]=Object.assign({},m.def)); save('cfg',{}); renderSettings(); renderAll();};
 
 /* ---------- controls ---------- */
@@ -884,6 +884,15 @@ S.pf=load('portfolio',[]); S.pfMode=load('pfMode','market'); S.pfRange=load('pfR
 const COUNTRY={IN:{name:'India',ccy:'INR',mk:'BOM'},DE:{name:'Germany',ccy:'EUR',mk:'FRA'}};
 const TYPES={bar:'Bar',coin:'Coin',jewellery:'Jewellery'};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Accepts German and English number formats: 2,5 · 2.5 · 1.620,50 · 1,620.50 · 1 620
+function num(v,money){
+  let t=String(v??'').trim().replace(/[\s' ]/g,''); if(!t) return NaN;
+  const c=t.lastIndexOf(','), d=t.lastIndexOf('.');
+  if(c>-1&&d>-1) t=c>d? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,'');   // 1.620,50 or 1,620.50
+  else if(c>-1) t=t.split(',').length>2? t.replace(/,/g,'') : t.replace(',','.');     // 2,5
+  else if(d>-1&&(t.split('.').length>2||(money&&/^\d{1,3}\.\d{3}$/.test(t)))) t=t.replace(/\./g,''); // 1.000.000, or price 1.620
+  const n=parseFloat(t); return isFinite(n)?n:NaN;
+}
 const pfGrams=it=>(+it.weight)*(it.unit==='san'?SAN:1)*(+it.qty||1);
 const pfFine=it=>pfGrams(it)*(+it.carat)/24;
 const pfTs=it=>new Date(it.date+'T12:00:00').getTime()/1000;
@@ -1013,16 +1022,16 @@ let pfEditing=null;
 function openPfForm(idx){
   pfEditing=idx; const f=$('pfForm'); f.reset();
   const it=idx!=null?S.pf[idx]:{type:'bar',country:'DE',unit:'g',qty:1,carat:24,date:new Date().toISOString().slice(0,10),pccy:'EUR'};
-  for(const k of ['name','type','country','weight','unit','qty','carat','date','price','pccy','note']) if(it[k]!=null) f.elements[k].value=it[k];
+  for(const k of ['name','type','country','weight','unit','qty','carat','date','price','pccy','note']) if(it[k]!=null) f.elements[k].value=(k==='weight'||k==='price')?String(it[k]).replace('.',','):it[k];
   $('pfFormTitle').textContent=idx!=null?'Edit gold':'Add gold';
   const del=$('pfDelete'); del.hidden=idx==null; del.textContent='Delete'; del.dataset.armed='';
   pfHints(); $('pfDrawer').classList.add('on');
 }
 function pfHints(){
-  const f=$('pfForm'), w=+f.elements.weight.value||0, u=f.elements.unit.value, q=+f.elements.qty.value||1, k=+f.elements.carat.value;
+  const f=$('pfForm'), w=num(f.elements.weight.value)||0, u=f.elements.unit.value, q=+f.elements.qty.value||1, k=+f.elements.carat.value;
   const g=w*(u==='san'?SAN:1);
   $('pfWHint').textContent=w?(u==='san'?`= ${g.toFixed(3)} g`:`= ${(g/SAN).toFixed(3)} San`)+(q>1?` each · ${(g*q).toFixed(2)} g total`:'')+(k<24?` · ${(g*q*k/24).toFixed(2)} g fine`:''):'';
-  const pr=+f.elements.price.value||0, pc=f.elements.pccy.value, oc=pc==='INR'?'EUR':'INR';
+  const pr=num(f.elements.price.value,true)||0, pc=f.elements.pccy.value, oc=pc==='INR'?'EUR':'INR';
   $('pfPHint').textContent=pr&&S.fx.EUR?`≈ ${fmt(conv(pr,pc,oc),oc,oc==='INR'?0:2)} at today's rate`+(g?` · ${fmt(pr/(g*q*k/24),pc,2)} per fine gram`:''):'';
 }
 $('pfForm').addEventListener('input',e=>{ if(e.target.name==='country'&&pfEditing==null&&!$('pfForm').elements.price.value){ $('pfForm').elements.pccy.value=e.target.value==='IN'?'INR':'EUR'; if(e.target.value==='IN') $('pfForm').elements.carat.value=$('pfForm').elements.type.value==='jewellery'?22:24; }
@@ -1030,7 +1039,7 @@ $('pfForm').addEventListener('input',e=>{ if(e.target.name==='country'&&pfEditin
   pfHints(); });
 $('pfForm').onsubmit=e=>{ e.preventDefault(); const f=e.target, it={};
   for(const k of ['name','type','country','unit','date','pccy','note']) it[k]=f.elements[k].value.trim();
-  for(const k of ['weight','qty','carat','price']) it[k]=+f.elements[k].value;
+  for(const k of ['weight','qty','carat','price']) it[k]=num(f.elements[k].value,k==='price');
   if(!(it.weight>0)||!(it.price>=0)||!it.date){ toast('Please fill weight, date and price'); return; }
   it.qty=Math.max(1,Math.round(it.qty||1));
   if(pfEditing!=null){ it.id=S.pf[pfEditing].id; S.pf[pfEditing]=it; } else { it.id=Date.now().toString(36); S.pf.push(it); }
