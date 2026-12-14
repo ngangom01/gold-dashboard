@@ -1,162 +1,273 @@
 #!/usr/bin/env python3
-"""Fetch gold + FX history and latest quotes, write data/history.json and data/latest.json.
+"""Collect gold + FX prices and build the dashboard's data files (runs in GitHub Actions).
 
-Runs inside GitHub Actions (standard library only). Sources:
-  * Yahoo Finance chart API  - COMEX gold futures (GC=F) and FX pairs, intraday + daily
-  * gold-api.com             - live XAU/USD spot (used for latest.json)
-  * stooq.com                - daily XAU/USD spot fallback for long ranges
-If a source fails, the previous published file (PAGES_URL) is kept so the site never goes blank.
+Every run (every 15 min):
+  * live XAU/USD spot  : gold-api.com, fallback Coinbase
+  * live FX            : Coinbase, fallback open.er-api.com
+  -> appended to data/ticks.json (last 35 days) and today's row of data/daily.json
+
+Backfill (only when a file is empty/short):
+  * intraday : Yahoo Finance (with cookie+crumb) GC=F + FX
+  * daily 5y : Yahoo Finance, fallback freegoldapi.com; FX from Frankfurter (ECB)
+
+Outputs data/history.json (ranges 1D/1W/1M/1Y/5Y) and data/latest.json for the page.
+Row format everywhere: [unix_ts, xau_usd_oz, eurusd(USD per EUR), usdinr, usdcny, gbpusd(USD per GBP)]
 """
-import bisect, csv, io, json, os, sys, time, urllib.request
-from datetime import datetime, timezone
+import http.cookiejar, json, os, sys, time, urllib.error, urllib.request
+from datetime import datetime, timezone, timedelta
 
-OUT = os.path.join(os.path.dirname(__file__), "..", "data")
-PAGES_URL = os.environ.get("PAGES_URL", "").rstrip("/")
-UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124 Safari/537.36",
-      "Accept": "application/json,text/csv,*/*"}
-
-RANGES = {  # key: (yahoo range, interval)
-    "1D": ("1d", "5m"),
-    "1W": ("5d", "30m"),
-    "1M": ("1mo", "60m"),
-    "1Y": ("1y", "1d"),
-    "5Y": ("5y", "1wk"),
-}
-SYMS = {"xau": "GC=F", "eurusd": "EURUSD=X", "usdinr": "INR=X", "usdcny": "CNY=X", "gbpusd": "GBPUSD=X"}
+DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
+UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      "Accept": "application/json,text/plain,*/*", "Accept-Language": "en-US,en;q=0.9"}
+NOW = int(time.time())
+LOG = []
 
 
-def get(url, timeout=25):
+def log(msg):
+    LOG.append(msg)
+    print(msg, flush=True)
+
+
+_cj = http.cookiejar.CookieJar()
+_opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(_cj))
+
+
+def get(url, timeout=20):
     req = urllib.request.Request(url, headers=UA)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
+    with _opener.open(req, timeout=timeout) as r:
         return r.read().decode("utf-8")
 
 
+def get_json(url, timeout=20):
+    return json.loads(get(url, timeout))
+
+
+def rd(name, default):
+    try:
+        with open(os.path.join(DATA, name)) as f:
+            return json.load(f)
+    except Exception:
+        return default
+
+
+def wr(name, obj):
+    with open(os.path.join(DATA, name), "w") as f:
+        json.dump(obj, f, separators=(",", ":"))
+
+
+# ---------------------------------------------------------------- live
+def live_spot():
+    try:
+        return float(get_json("https://api.gold-api.com/price/XAU")["price"]), "gold-api.com"
+    except Exception as e:
+        log(f"gold-api failed: {e}")
+    try:
+        return float(get_json("https://api.coinbase.com/v2/exchange-rates?currency=XAU")["data"]["rates"]["USD"]), "Coinbase"
+    except Exception as e:
+        log(f"coinbase XAU failed: {e}")
+    return None, None
+
+
+def live_fx():
+    """returns eurusd, usdinr, usdcny, gbpusd"""
+    try:
+        r = get_json("https://api.coinbase.com/v2/exchange-rates?currency=USD")["data"]["rates"]
+        return 1 / float(r["EUR"]), float(r["INR"]), float(r["CNY"]), 1 / float(r["GBP"]), "Coinbase"
+    except Exception as e:
+        log(f"coinbase FX failed: {e}")
+    try:
+        r = get_json("https://open.er-api.com/v6/latest/USD")["rates"]
+        return 1 / r["EUR"], r["INR"], r["CNY"], 1 / r["GBP"], "open.er-api.com"
+    except Exception as e:
+        log(f"open.er-api failed: {e}")
+    return None
+
+
+# ---------------------------------------------------------------- backfill sources
+_crumb = None
+
+
 def yahoo(sym, rng, interval):
-    last = None
-    for host in ("query1", "query2"):
+    global _crumb
+    if _crumb is None:
         try:
-            url = f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(sym)}?range={rng}&interval={interval}&includePrePost=true"
-            res = json.loads(get(url))["chart"]["result"][0]
-            ts = res.get("timestamp") or []
-            closes = res["indicators"]["quote"][0].get("close") or []
-            pts = [(t, c) for t, c in zip(ts, closes) if c is not None]
+            try:
+                get("https://fc.yahoo.com")
+            except urllib.error.HTTPError:
+                pass  # 404 is normal, it still sets the cookie
+            _crumb = get("https://query2.finance.yahoo.com/v1/test/getcrumb").strip()
+        except Exception as e:
+            log(f"yahoo crumb failed: {e}")
+            _crumb = ""
+    last = None
+    for attempt, host in enumerate(("query2", "query1", "query2")):
+        try:
+            url = (f"https://{host}.finance.yahoo.com/v8/finance/chart/{urllib.request.quote(sym)}"
+                   f"?range={rng}&interval={interval}" + (f"&crumb={urllib.request.quote(_crumb)}" if _crumb else ""))
+            res = get_json(url)["chart"]["result"][0]
+            pts = [(t, c) for t, c in zip(res.get("timestamp") or [], res["indicators"]["quote"][0].get("close") or []) if c]
             if pts:
-                return pts, res.get("meta", {})
-        except Exception as e:  # noqa
+                return pts
+        except Exception as e:
             last = e
-        time.sleep(1)
+        time.sleep(4 * (attempt + 1))
     raise RuntimeError(f"yahoo {sym} {rng}: {last}")
 
 
-def align(base_ts, pts):
-    """Forward-fill series pts [(t,v)] onto base_ts."""
-    ts = [p[0] for p in pts]
-    out = []
+def ffill(base_ts, pts):
+    out, j = [], 0
     for t in base_ts:
-        i = bisect.bisect_right(ts, t) - 1
-        out.append(pts[max(i, 0)][1])
+        while j + 1 < len(pts) and pts[j + 1][0] <= t:
+            j += 1
+        out.append(pts[j][1])
     return out
 
 
-def previous(name):
-    if not PAGES_URL:
-        return None
-    try:
-        return json.loads(get(f"{PAGES_URL}/data/{name}?t={int(time.time())}"))
-    except Exception:
-        return None
+def yahoo_rows(rng, interval):
+    gold = yahoo("GC=F", rng, interval)
+    ts = [p[0] for p in gold]
+    cols = [ffill(ts, yahoo(s, rng, interval)) for s in ("EURUSD=X", "INR=X", "CNY=X", "GBPUSD=X")]
+    return [[t, round(g, 2)] + [round(c[i], 5) for c in cols] for i, (t, g) in enumerate(gold)]
 
 
-def stooq_daily():
-    txt = get("https://stooq.com/q/d/l/?s=xauusd&i=d")
-    rows = list(csv.DictReader(io.StringIO(txt)))
+def frankfurter(start):
+    end = datetime.now(timezone.utc).date().isoformat()
+    for base in ("https://api.frankfurter.dev/v1", "https://api.frankfurter.app"):
+        try:
+            j = get_json(f"{base}/{start}..{end}?base=USD&symbols=EUR,INR,CNY,GBP", timeout=40)
+            out = []
+            for d, r in sorted(j["rates"].items()):
+                t = int(datetime.fromisoformat(d).replace(tzinfo=timezone.utc).timestamp())
+                out.append((t, (1 / r["EUR"], r["INR"], r["CNY"], 1 / r["GBP"])))
+            if out:
+                return out
+        except Exception as e:
+            log(f"frankfurter {base} failed: {e}")
+    return []
+
+
+def freegoldapi(start_ts):
+    j = get_json("https://freegoldapi.com/data/latest.json", timeout=40)
+    rows = j if isinstance(j, list) else j.get("data", [])
     pts = []
     for r in rows:
         try:
-            d = datetime.strptime(r["Date"], "%Y-%m-%d").replace(tzinfo=timezone.utc)
-            pts.append((int(d.timestamp()), float(r["Close"])))
+            t = int(datetime.fromisoformat(str(r["date"])[:10]).replace(tzinfo=timezone.utc).timestamp())
+            if t >= start_ts:
+                pts.append((t, float(r["price"])))
         except Exception:
             pass
-    return pts
+    return sorted(pts)
+
+
+def backfill_daily():
+    try:
+        rows = yahoo_rows("5y", "1d")
+        log(f"daily backfill: yahoo {len(rows)} rows")
+        return rows
+    except Exception as e:
+        log(f"daily yahoo failed: {e}")
+    start = datetime.now(timezone.utc) - timedelta(days=5 * 365 + 10)
+    try:
+        gold = freegoldapi(int(start.timestamp()))
+        fx = frankfurter(start.date().isoformat())
+        if gold and fx:
+            ts = [p[0] for p in gold]
+            fxs = ffill(ts, fx)
+            rows = [[t, round(g, 2)] + [round(v, 5) for v in f] for (t, g), f in zip(gold, fxs)]
+            log(f"daily backfill: freegoldapi+frankfurter {len(rows)} rows")
+            return rows
+    except Exception as e:
+        log(f"daily freegoldapi failed: {e}")
+    return []
+
+
+def backfill_intraday():
+    rows = {}
+    for rng, iv in (("1mo", "60m"), ("5d", "30m"), ("1d", "5m")):
+        try:
+            for r in yahoo_rows(rng, iv):
+                rows[r[0]] = r
+        except Exception as e:
+            log(f"intraday yahoo {rng} failed: {e}")
+    log(f"intraday backfill: {len(rows)} rows")
+    return [rows[k] for k in sorted(rows)]
+
+
+# ---------------------------------------------------------------- build
+def thin(rows, step):
+    """keep at most one row per `step` seconds (last one wins), always keep the final row"""
+    out, bucket = [], None
+    for r in rows:
+        b = r[0] // step
+        if out and b == bucket:
+            out[-1] = r
+        else:
+            out.append(r)
+            bucket = b
+    return out
+
+
+def block(rows):
+    return {"t": [r[0] for r in rows], "xau": [r[1] for r in rows], "eurusd": [r[2] for r in rows],
+            "usdinr": [r[3] for r in rows], "usdcny": [r[4] for r in rows], "gbpusd": [r[5] for r in rows]}
 
 
 def main():
-    os.makedirs(OUT, exist_ok=True)
-    prev_hist = previous("history.json") or {}
+    os.makedirs(DATA, exist_ok=True)
+    ticks = rd("ticks.json", [])
+    daily = rd("daily.json", [])
+
+    if len(ticks) < 3:
+        seed = backfill_intraday()
+        have = {r[0] for r in ticks}
+        ticks = sorted(ticks + [r for r in seed if r[0] not in have])
+    if len(daily) < 200:
+        bf = backfill_daily()
+        if bf:
+            have = {r[0] // 86400 for r in daily}
+            daily = sorted(daily + [r for r in bf if r[0] // 86400 not in have])
+
+    spot, spot_src = live_spot()
+    fx = live_fx()
+    latest = rd("latest.json", {})
+    if spot and fx:
+        row = [NOW, round(spot, 2)] + [round(v, 5) for v in fx[:4]]
+        ticks.append(row)
+        day = NOW // 86400 * 86400
+        daily = [r for r in daily if r[0] // 86400 != NOW // 86400] + [[day] + row[1:]]
+        # previous close = last daily row before today
+        prev = [r for r in daily if r[0] < day]
+        latest = {"ts": NOW, "xau": row[1], "xauSource": spot_src, "eurusd": row[2], "usdinr": row[3],
+                  "usdcny": row[4], "gbpusd": row[5], "fxSource": fx[4],
+                  "xauPrevClose": prev[-1][1] if prev else None}
+    else:
+        log("live quote unavailable; keeping previous latest.json")
+
+    ticks = [r for r in ticks if r[0] >= NOW - 35 * 86400]
+    daily = sorted({r[0] // 86400: r for r in daily}.values(), key=lambda r: r[0])
+
+    # 1D = last 24 h of ticks, but if markets are closed show the last 24 h that had data
+    last_t = ticks[-1][0] if ticks else NOW
+    ranges = {
+        "1D": block([r for r in ticks if r[0] >= last_t - 86400]),
+        "1W": block(thin([r for r in ticks if r[0] >= last_t - 7 * 86400], 1800)),
+        "1M": block(thin([r for r in ticks if r[0] >= last_t - 31 * 86400], 3600)),
+        "1Y": block([r for r in daily if r[0] >= NOW - 366 * 86400]),
+        "5Y": block(thin(daily, 7 * 86400)),
+    }
+    ranges = {k: v for k, v in ranges.items() if len(v["t"]) >= 2}
     history = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-               "source": "Yahoo Finance: COMEX gold futures GC=F (USD/oz) and FX pairs",
-               "ranges": {}}
-    latest = {"ts": int(time.time())}
-    errors = []
+               "source": "Live spot snapshots every 15 min (gold-api.com) with Yahoo/freegoldapi backfill; FX Coinbase/ECB",
+               "ranges": ranges, "log": LOG[-20:]}
+    latest["log"] = LOG[-20:]
 
-    for key, (rng, iv) in RANGES.items():
-        try:
-            gold, meta = yahoo(SYMS["xau"], rng, iv)
-            base = [p[0] for p in gold]
-            block = {"t": base, "xau": [round(p[1], 2) for p in gold]}
-            for k, s in SYMS.items():
-                if k == "xau":
-                    continue
-                fx, fmeta = yahoo(s, rng, iv)
-                block[k] = [round(v, 5) for v in align(base, fx)]
-                if key == "1D":
-                    latest[k] = round(fmeta.get("regularMarketPrice") or fx[-1][1], 5)
-            history["ranges"][key] = block
-            if key == "1D":
-                latest["xauFut"] = round(meta.get("regularMarketPrice") or gold[-1][1], 2)
-                latest["xauPrevClose"] = meta.get("chartPreviousClose") or meta.get("previousClose")
-        except Exception as e:
-            errors.append(f"{key}: {e}")
-            if key in ("1Y", "5Y"):
-                try:  # spot fallback, FX from previous file if any
-                    pts = stooq_daily()
-                    days = 370 if key == "1Y" else 5 * 366
-                    cut = time.time() - days * 86400
-                    pts = [p for p in pts if p[0] >= cut]
-                    if key == "5Y":
-                        pts = pts[::5]
-                    if pts:
-                        pb = (prev_hist.get("ranges") or {}).get(key)
-                        block = {"t": [p[0] for p in pts], "xau": [round(p[1], 2) for p in pts]}
-                        for k in ("eurusd", "usdinr", "usdcny", "gbpusd"):
-                            if pb and pb.get(k):
-                                block[k] = align(block["t"], list(zip(pb["t"], pb[k])))
-                        if all(k in block for k in ("eurusd", "usdinr", "usdcny", "gbpusd")):
-                            history["ranges"][key] = block
-                            continue
-                except Exception as e2:
-                    errors.append(f"{key} stooq: {e2}")
-            pb = (prev_hist.get("ranges") or {}).get(key)
-            if pb:
-                history["ranges"][key] = pb
-
-    try:  # live spot
-        g = json.loads(get("https://api.gold-api.com/price/XAU"))
-        latest["xau"] = round(float(g["price"]), 2)
-        latest["xauSource"] = "gold-api.com spot"
-    except Exception as e:
-        errors.append(f"gold-api: {e}")
-        if "xauFut" in latest:
-            latest["xau"] = latest["xauFut"]
-            latest["xauSource"] = "COMEX GC=F (futures)"
-
-    if "xau" not in latest or "eurusd" not in latest:
-        old = previous("latest.json")
-        if old:
-            for k, v in old.items():
-                latest.setdefault(k, v)
-
-    history["errors"] = errors
-    latest["errors"] = errors
-    with open(os.path.join(OUT, "history.json"), "w") as f:
-        json.dump(history, f, separators=(",", ":"))
-    with open(os.path.join(OUT, "latest.json"), "w") as f:
-        json.dump(latest, f, separators=(",", ":"))
-    print("ranges:", {k: len(v["t"]) for k, v in history["ranges"].items()})
-    print("latest:", latest)
-    if not history["ranges"]:
-        print("No history could be built", file=sys.stderr)
-        sys.exit(1)
+    wr("ticks.json", ticks)
+    wr("daily.json", daily)
+    wr("history.json", history)
+    wr("latest.json", latest)
+    print("ticks", len(ticks), "daily", len(daily), "ranges", {k: len(v["t"]) for k, v in ranges.items()})
+    print("latest", {k: v for k, v in latest.items() if k != "log"})
 
 
 if __name__ == "__main__":

@@ -243,7 +243,7 @@ footer h4{color:var(--muted);font-family:var(--serif);font-size:17px;font-weight
       <div><span>Range</span><b class="num" id="stRng">—</b></div>
     </div>
     <div class="chart-box"><canvas id="chart" aria-label="Gold price history chart"></canvas></div>
-    <p class="note" id="chartNote">History is COMEX gold futures (GC=F), refreshed every 15 minutes. Futures usually sit a few dollars an ounce above spot.</p>
+    <p class="note" id="chartNote">Day, week and month charts use live spot snapshots taken every 15 minutes. Year and 5-year charts use daily closes. The first fill-in may come from COMEX futures, which usually sit a few dollars an ounce above spot.</p>
   </section>
 
   <footer>
@@ -383,7 +383,7 @@ async function fetchFX(){
 }
 async function fetchLatest(){
   try{ S.latest=await getJSON('data/latest.json?t='+Date.now());
-    if(S.latest.xauFut&&S.latest.xauPrevClose) S.changePct=(S.latest.xauFut/S.latest.xauPrevClose-1)*100;
+    const cur=S.latest.xauFut||S.latest.xau; if(cur&&S.latest.xauPrevClose) S.changePct=(cur/S.latest.xauPrevClose-1)*100;
   }catch(e){ S.errors.latest='Site feed not available yet'; }
 }
 async function fetchHistory(){
@@ -510,7 +510,7 @@ function tickFmt(ms){
 function drawChart(){
   const s=seriesFor();
   if(S.hist) $('histMeta').textContent='Data as of '+new Date(S.hist.generated).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
-  if(!s||!window.Chart){ if(!S.hist) $('histMeta').textContent='History appears after the first data run'; return; }
+  if(!s||!window.Chart){ $('histMeta').textContent=S.hist?'Not enough data for this range yet. It builds up every 15 minutes.':'History appears after the first data run'; if(chart){chart.destroy();chart=null;} return; }
   const c=S.chartCcy, dp=c==='INR'?0:2, unitLbl=S.chartUnit===1?'1 g':S.chartUnit===10?'10 g':'1 San';
   const first=s.y[0], last=s.y.at(-1), hi=Math.max(...s.y), lo=Math.min(...s.y), ch=(last/first-1)*100;
   $('stLast').textContent=fmt(last,c,dp); $('stHigh').textContent=fmt(hi,c,dp); $('stLow').textContent=fmt(lo,c,dp);
