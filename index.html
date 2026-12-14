@@ -117,6 +117,16 @@ table.px td:first-child .m{font-weight:500}
 .cmp-v{text-align:right;font-weight:600}
 .cmp-v small{display:block;font-weight:400;color:var(--muted);font-size:11px}
 .tag{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#1a1406;background:var(--gold2);padding:2px 6px;border-radius:4px;margin-left:6px;vertical-align:2px}
+/* commerzbank */
+table.cb{width:100%;border-collapse:collapse}
+table.cb th{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;text-align:right;padding:6px 0 6px 8px}
+table.cb td{border-top:1px solid var(--line2);padding:8px 0 8px 8px;text-align:right;vertical-align:top}
+table.cb th:first-child,table.cb td:first-child{text-align:left;padding-left:0;white-space:nowrap}
+table.cb td .s{font-size:11.5px;color:var(--muted)}
+table.cb tr.avg td{border-top:1px solid var(--line);font-weight:600}
+.cb-h{font-family:var(--serif);font-size:19px;font-weight:600;margin:22px 0 4px}
+.cb-actions{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.dpos{color:var(--muted)}
 /* chart */
 .chart-card{padding:20px 20px 12px}
 .chart-ctrl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}
@@ -224,6 +234,10 @@ footer h4{color:var(--muted);font-family:var(--serif);font-size:17px;font-weight
   <!-- COMPARE -->
   <div class="section-h"><h2>Where a 10 g bar costs least</h2><p>Buy price, converted to euro</p></div>
   <section class="card" id="compare"></section>
+
+  <!-- COMMERZBANK -->
+  <div class="section-h"><h2>Commerzbank vs dashboard</h2><p id="cbMeta">Loading the Commerzbank counter list…</p></div>
+  <section class="card" id="cb"><p class="note">Waiting for the first Commerzbank list.</p></section>
 
   <!-- CHART -->
   <div class="section-h"><h2>Price history</h2><p id="histMeta">Loading history…</p></div>
@@ -386,6 +400,10 @@ async function fetchLatest(){
     const cur=S.latest.xauFut||S.latest.xau; if(cur&&S.latest.xauPrevClose) S.changePct=(cur/S.latest.xauPrevClose-1)*100;
   }catch(e){ S.errors.latest='Site feed not available yet'; }
 }
+async function fetchCB(){
+  try{ S.cb=await getJSON('data/commerzbank.json?t='+Date.now()); }catch(e){ S.cb=null; }
+  renderCB();
+}
 async function fetchHistory(){
   try{ S.hist=await getJSON('data/history.json?t='+Date.now(),15000); delete S.errors.hist;
     if(S.changePct==null){ const d=S.hist.ranges['1D']; if(d&&d.xau.length>1) S.changePct=(d.xau.at(-1)/d.xau[0]-1)*100; }
@@ -488,6 +506,49 @@ function renderCompare(){
     <div class="cmp-v num">${fmt(r.eur,'EUR')}<small>${i===0?'lowest':'+'+((r.eur/min-1)*100).toFixed(1)+'% · '}${i===0?'':fmt(r.inr,'INR',0)}</small></div></div>`).join('');
 }
 
+/* ---------- commerzbank ---------- */
+const CB_ORDER=['1 g','5 g','10 g','20 g','1 oz','50 g','100 g','250 g','500 g','1000 g'];
+const CB_W={'1 g':1,'5 g':5,'10 g':10,'20 g':20,'1 oz':OZ,'50 g':50,'100 g':100,'250 g':250,'500 g':500,'1000 g':1000};
+function cbPrem(e,k){ const b=e.bars[k]; if(!b||!e.spotEurG) return null; const v=e.spotEurG*CB_W[k]; return {buy:(b[1]/v-1)*100, sell:(b[0]/v-1)*100}; }
+function cbAverages(list){
+  const keys=['10 g','20 g','1 g','5 g'], avg={};
+  for(const k of keys){ const ps=list.map(e=>cbPrem(e,k)).filter(Boolean); if(ps.length) avg[k]={buy:ps.reduce((a,p)=>a+p.buy,0)/ps.length, sell:ps.reduce((a,p)=>a+p.sell,0)/ps.length, n:ps.length}; }
+  return avg;
+}
+function renderCB(){
+  const el=$('cb'); const list=(S.cb||[]).filter(e=>e.bars);
+  if(!list.length){ $('cbMeta').textContent='No Commerzbank list collected yet'; return; }
+  const e=list.at(-1), c=S.cfg.FRA, sp=e.spotEurG;
+  const when=new Date(e.stand).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('cbMeta').textContent=`${list.length} list${list.length>1?'s':''} collected · latest ${when}`;
+  const fp=w=>w<=5?c.premSmall:(w<=10?c.prem10:c.prem20);
+  let rows='';
+  for(const k of CB_ORDER){ const b=e.bars[k]; if(!b) continue; const p=cbPrem(e,k), w=CB_W[k];
+    let model='';
+    if(sp&&(k==='10 g'||k==='20 g')){ const mb=sp*w*(1+fp(w)/100)*(1+c.vat/100), ms=sp*w*(1-c.sellDisc/100);
+      model=`<div class="s">Dashboard ${fmt(mb,'EUR')} (${pct((mb/b[1]-1)*100,1)}) / ${fmt(ms,'EUR')} (${pct((ms/b[0]-1)*100,1)})</div>`; }
+    rows+=`<tr><td>${k==='1000 g'?'1 kg':k}</td><td class="num">${fmt(b[1],'EUR')}${model}</td><td class="num">${fmt(b[0],'EUR')}</td>
+      <td class="num">${p?`<div>${pct(p.buy,1)}</div><div class="s">${pct(p.sell,1)}</div>`:'—'}</td></tr>`; }
+  const recent=list.slice(-14).reverse(); const avg=cbAverages(list.slice(-14));
+  const cell=(e,k)=>{const p=cbPrem(e,k); return p?`<div>${pct(p.buy,1)}</div><div class="s">${pct(p.sell,1)}</div>`:'—';};
+  const pat=recent.map(x=>`<tr><td>${new Date(x.stand).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})}<div class="s">${x.spotEurG?fmt(x.spotEurG,'EUR')+'/g spot':''}</div></td><td class="num">${cell(x,'10 g')}</td><td class="num">${cell(x,'20 g')}</td><td class="num">${cell(x,'1 g')}</td></tr>`).join('');
+  const a=k=>avg[k]?`<div>${pct(avg[k].buy,1)}</div><div class="s">${pct(avg[k].sell,1)}</div>`:'—';
+  el.innerHTML=`<p class="note" style="margin-top:0">"You buy" is Commerzbank's Verkauf (bank sells), "You sell" is its Ankauf (bank buys back). Premiums are measured against the dashboard's spot price at the moment Commerzbank set its list${sp?` (${fmt(sp,'EUR')}/g)`:''}.</p>
+    <table class="cb"><thead><tr><th>Bar</th><th>You buy</th><th>You sell</th><th>vs spot</th></tr></thead><tbody>${rows}</tbody></table>
+    <div class="cb-h">Pattern over time</div><p class="note" style="margin-top:0">Top: premium over spot when you buy. Below: discount when you sell back.</p>
+    <table class="cb"><thead><tr><th>List</th><th>10 g</th><th>20 g</th><th>1 g</th></tr></thead><tbody>${pat}
+      <tr class="avg"><td>Average${list.length>1?` (${Math.min(list.length,14)})`:''}</td><td class="num">${a('10 g')}</td><td class="num">${a('20 g')}</td><td class="num">${a('1 g')}</td></tr></tbody></table>
+    <div class="cb-actions"><button class="btn ghost" id="cbApply">Use these averages for Frankfurt</button><span class="note" id="cbApplied" style="margin:0"></span></div>`;
+  $('cbApply').onclick=()=>{
+    if(!avg['10 g']||!avg['20 g']) return;
+    const f=S.cfg.FRA; f.prem10=+avg['10 g'].buy.toFixed(2); f.prem20=+avg['20 g'].buy.toFixed(2);
+    f.sellDisc=+(-(avg['10 g'].sell+avg['20 g'].sell)/2).toFixed(2);
+    if(avg['1 g']&&avg['5 g']){ const t=(SAN-1)/4; f.premSmall=+(avg['1 g'].buy+(avg['5 g'].buy-avg['1 g'].buy)*t).toFixed(2); }
+    const all=load('cfg',{})||{}; all.FRA=Object.assign({},f); save('cfg',all);
+    renderAll(); $('cbApplied').textContent=`Frankfurt now: 10 g +${f.prem10}%, 20 g +${f.prem20}%, San +${f.premSmall}%, buy-back −${f.sellDisc}%. Reset under ⚙ any time.`;
+  };
+}
+
 /* ---------- chart ---------- */
 let chart;
 function seriesFor(){
@@ -562,7 +623,8 @@ function renderStatus(){
   const errs=Object.entries(S.errors).filter(([k])=>!k.includes(':')||!S.spot);
   $('diag').innerHTML=`Spot: ${S.spotSrc||'—'} · FX: ${S.fxSrc||'—'}`+(errs.length?` · <span class="err">${errs.map(e=>e[1]).join(' · ')}</span>`:'');
 }
-function renderAll(){ renderHero(); renderFX(); renderMarkets(); renderCompare(); renderStatus(); }
+function renderAll(){ renderHero(); renderFX(); renderMarkets(); renderCompare(); renderStatus(); if(S.cb) renderCBSafe(); }
+function renderCBSafe(){ const keep=$('cbApplied')&&$('cbApplied').textContent; renderCB(); if(keep) $('cbApplied').textContent=keep; }
 
 async function tickSpot(){ await fetchSpot(); renderAll(); setTimeout(tickSpot, anyOpen()?30000:300000); }
 async function tickFX(){ await fetchFX(); renderAll(); setTimeout(tickFX, anyOpen()?60000:600000); }
@@ -572,11 +634,11 @@ async function tickFX(){ await fetchFX(); renderAll(); setTimeout(tickFX, anyOpe
   await fetchLatest();
   await Promise.all([fetchFX(), fetchSpot()]);
   renderAll();
-  fetchHistory();
+  fetchHistory(); fetchCB();
   setTimeout(tickSpot,30000); setTimeout(tickFX,60000);
   setInterval(renderTimeline,60000);
   setInterval(()=>{renderMarkets();renderStatus();},60000);
-  setInterval(async()=>{await fetchLatest(); fetchHistory();},15*60000);
+  setInterval(async()=>{await fetchLatest(); fetchHistory(); fetchCB();},15*60000);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ fetchSpot().then(renderAll); } });
 })();
 </script>

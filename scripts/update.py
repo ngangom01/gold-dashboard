@@ -14,6 +14,8 @@ Outputs data/history.json (ranges 1D/1W/1M/1Y/5Y) and data/latest.json for the p
 Row format everywhere: [unix_ts, xau_usd_oz, eurusd(USD per EUR), usdinr, usdcny, gbpusd(USD per GBP)]
 """
 import http.cookiejar, json, os, sys, time, urllib.error, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import commerzbank
 from datetime import datetime, timezone, timedelta
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
@@ -36,6 +38,19 @@ def get(url, timeout=20):
     req = urllib.request.Request(url, headers=UA)
     with _opener.open(req, timeout=timeout) as r:
         return r.read().decode("utf-8")
+
+
+def get_raw(url, timeout=20):
+    req = urllib.request.Request(url, headers=dict(UA, Accept="text/html,*/*"))
+    with _opener.open(req, timeout=timeout) as r:
+        data = r.read()
+        cs = r.headers.get_content_charset()
+    for enc in ([cs] if cs else []) + ["utf-8", "cp1252"]:
+        try:
+            return data.decode(enc)
+        except Exception:
+            pass
+    return data.decode("latin-1")
 
 
 def get_json(url, timeout=20):
@@ -262,6 +277,7 @@ def main():
                "ranges": ranges, "log": LOG[-20:]}
     latest["log"] = LOG[-20:]
 
+    commerzbank.update(lambda url, t: get_raw(url, t), rd, wr, ticks, log)
     wr("ticks.json", ticks)
     wr("daily.json", daily)
     wr("history.json", history)
