@@ -271,6 +271,8 @@ body[data-theme=jarvis] .tabs a.on{text-shadow:0 0 10px rgba(31,196,239,.7)}
   body[data-theme=jarvis] .hdr-tools .seg button{letter-spacing:.06em;font-size:10.5px}
 }
 /* ================= portfolio ================= */
+.sdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--faint);margin-right:7px;vertical-align:1px}
+.sdot.ok{background:var(--up)} .sdot.err{background:var(--down)} .sdot.busy{background:var(--gold2);animation:pulse 1.2s infinite}
 .pf-top{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
 .pf-total .big{font-family:var(--num);font-weight:700;font-size:clamp(34px,5vw,52px);color:var(--gold2);letter-spacing:-.02em;line-height:1.1;margin:8px 0 4px}
 body[data-theme=jarvis] .pf-total .big{text-shadow:0 0 16px rgba(31,196,239,.55)}
@@ -455,6 +457,11 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
     <label>Note (optional)<input name="note" maxlength="120" placeholder="Dealer, invoice no., hallmark…"></label>
     <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="pfDelete" hidden>Delete</button></div>
   </form>
+</div></div>
+
+<div class="drawer" id="syncDrawer"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Sync between devices</h2><button class="iconbtn" id="syncClose" aria-label="Close">✕</button></div>
+  <div id="syncBody"></div>
 </div></div>
 
 <!-- SETTINGS -->
@@ -874,7 +881,7 @@ function showPage(id,scroll){
   document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==id);
   document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===id));
   if(id==='history') drawChart();
-  if(id==='portfolio') renderPortfolio();
+  if(id==='portfolio'){ renderPortfolio(); syncSoon(); }
   if(scroll) window.scrollTo({top:0});
 }
 window.addEventListener('hashchange',()=>{ document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); showPage(location.hash.slice(1),true); });
@@ -933,8 +940,8 @@ function chgCell(o,ccy){ if(!o) return '—'; const d=o.now-o.start, p=o.start?d
 function renderPortfolio(){
   const el=$('pfPage'); if(!el||S.page!=='portfolio') return;
   S._pts=seriesPoints();
-  const items=S.pf, P=primary(), live=livePt();
-  const head=`<div class="section-h"><h2>My gold</h2><div class="pf-actions"><div class="seg" id="pfModeSeg"><button data-m="market">Market value</button><button data-m="buyback">Buy-back value</button></div><button class="btn" id="pfAdd">+ Add</button></div></div>`;
+  const items=S.pf.filter(i=>!i.deleted), P=primary(), live=livePt();
+  const head=`<div class="section-h"><h2>My gold</h2><div class="pf-actions"><button class="btn ghost" id="pfSyncBtn" title="Sync between devices"><span class="sdot" id="pfSyncDot"></span><span id="pfSyncTxt">Sync</span></button><div class="seg" id="pfModeSeg"><button data-m="market">Market value</button><button data-m="buyback">Buy-back value</button></div><button class="btn" id="pfAdd">+ Add</button></div></div>`;
   if(!items.length){
     el.innerHTML=head+`<div class="card empty"><h2>Track your gold</h2><p>Add your bars, coins and jewellery in India and Germany. Enter weights in grams or San, the carat, the purchase date and what you paid in rupees or euro. The portfolio is valued live and shows how it's doing by day, week, month, year and since purchase.</p><button class="btn" id="pfAdd2">+ Add your first piece</button><p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub or anywhere else.</p><div class="pf-actions" style="justify-content:center"><button class="btn ghost" id="pfImport">Import backup</button></div></div>`;
     bindPf(); return;
@@ -976,7 +983,7 @@ function renderPortfolio(){
     <div class="card chart-card"><div class="pf-legend"><span><i></i>Portfolio value (${P})</span><span><i class="inv"></i>Amount invested</span></div><div class="chart-box" style="height:300px"><canvas id="pfChart"></canvas></div>
     <p class="note">Uses the dashboard's price history: daily for the last year, weekly before that.</p></div>`;
   const list=`<div class="section-h"><h2>Holdings</h2><p>Tap a piece to edit it</p></div><div class="card">${countries.map(c=>`<div class="pf-group">${COUNTRY[c].name}</div>`+
-    items.map((it,idx)=>[it,idx]).filter(([it])=>it.country===c).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([it,idx])=>{
+    items.map(it=>[it,S.pf.indexOf(it)]).filter(([it])=>it.country===c).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([it,idx])=>{
       const cc=COUNTRY[c].ccy, v=pfVal(it,live), cost=pfCost(it), g=v-cost;
       const w=it.unit==='san'?`${(+it.weight).toLocaleString()} San (${(+it.weight*SAN).toFixed(2)} g)`:`${(+it.weight).toLocaleString()} g`;
       return `<div class="pf-item" data-i="${idx}"><div><div class="nm">${esc(it.name)}</div><div class="sub">${TYPES[it.type]} · ${(+it.qty||1)>1?it.qty+' × ':''}${w} · ${it.carat}K · ${new Date(it.date+'T12:00:00').toLocaleDateString([], {dateStyle:'medium'})}</div><div class="sub">Paid ${fmt(+it.price,it.pccy,it.pccy==='INR'?0:2)}${it.pccy!==cc?' ≈ '+fmt(cost,cc,cc==='INR'?0:2):''}${it.note?' · '+esc(it.note):''}</div></div>
@@ -1009,13 +1016,14 @@ function bindPf(){
   const seg=(id,attr,key,after)=>{ const el=$(id); if(!el) return; el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===S[key]));
     el.onclick=e=>{const b=e.target.closest('button'); if(!b) return; S[key]=b.dataset[attr]; save(key,S[key]); renderPortfolio(); after&&after();}; };
   seg('pfModeSeg','m','pfMode'); seg('pfRangeSeg','r','pfRange');
+  if($('pfSyncBtn')) $('pfSyncBtn').onclick=openSync; syncBadge();
   ['pfAdd','pfAdd2'].forEach(id=>$(id)&&($(id).onclick=()=>openPfForm(null)));
   document.querySelectorAll('.pf-item').forEach(r=>r.onclick=()=>openPfForm(+r.dataset.i));
-  if($('pfExport')) $('pfExport').onclick=()=>{ const blob=new Blob([JSON.stringify({app:'aurum',version:1,exported:new Date().toISOString(),items:S.pf},null,2)],{type:'application/json'});
+  if($('pfExport')) $('pfExport').onclick=()=>{ const blob=new Blob([JSON.stringify({app:'aurum',version:1,exported:new Date().toISOString(),items:S.pf.filter(i=>!i.deleted)},null,2)],{type:'application/json'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aurum-portfolio-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
   if($('pfImport')) $('pfImport').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
     inp.onchange=async()=>{ try{ const j=JSON.parse(await inp.files[0].text()); const arr=Array.isArray(j)?j:j.items; if(!Array.isArray(arr)) throw 0;
-      const ok=arr.filter(i=>i&&i.weight>0&&i.date&&COUNTRY[i.country]); S.pf=ok; save('portfolio',S.pf); renderPortfolio(); toast(`Imported ${ok.length} item${ok.length===1?'':'s'}`); }
+      const ok=arr.filter(i=>i&&(i.deleted||(i.weight>0&&i.date&&COUNTRY[i.country]))); ok.forEach(i=>{ if(!i.id) i.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); if(!i.updated) i.updated=Date.now(); }); S.pf=pfMerge(S.pf,ok); pfChanged(); toast(`Imported ${ok.length} item${ok.length===1?'':'s'}`); }
       catch(e){ toast('That file is not an Aurum backup'); } }; inp.click(); };
 }
 let pfEditing=null;
@@ -1042,13 +1050,96 @@ $('pfForm').onsubmit=e=>{ e.preventDefault(); const f=e.target, it={};
   for(const k of ['weight','qty','carat','price']) it[k]=num(f.elements[k].value,k==='price');
   if(!(it.weight>0)||!(it.price>=0)||!it.date){ toast('Please fill weight, date and price'); return; }
   it.qty=Math.max(1,Math.round(it.qty||1));
-  if(pfEditing!=null){ it.id=S.pf[pfEditing].id; S.pf[pfEditing]=it; } else { it.id=Date.now().toString(36); S.pf.push(it); }
-  save('portfolio',S.pf); $('pfDrawer').classList.remove('on'); renderPortfolio(); toast(pfEditing!=null?'Saved':'Added to your portfolio'); };
+  it.updated=Date.now();
+  if(pfEditing!=null){ it.id=S.pf[pfEditing].id; S.pf[pfEditing]=it; } else { it.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); S.pf.push(it); }
+  $('pfDrawer').classList.remove('on'); pfChanged(); toast(pfEditing!=null?'Saved':'Added to your portfolio'); };
 $('pfDelete').onclick=()=>{ const b=$('pfDelete'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to delete'; return; }
-  S.pf.splice(pfEditing,1); save('portfolio',S.pf); $('pfDrawer').classList.remove('on'); renderPortfolio(); toast('Deleted'); };
+  S.pf[pfEditing]={id:S.pf[pfEditing].id, deleted:true, updated:Date.now()}; $('pfDrawer').classList.remove('on'); pfChanged(); toast('Deleted'); };
 $('pfClose').onclick=()=>$('pfDrawer').classList.remove('on');
+$('syncClose').onclick=()=>$('syncDrawer').classList.remove('on');
+$('syncDrawer').onclick=e=>{ if(e.target.id==='syncDrawer') $('syncDrawer').classList.remove('on'); };
 $('pfDrawer').onclick=e=>{ if(e.target.id==='pfDrawer') $('pfDrawer').classList.remove('on'); };
 
+
+/* ---------- portfolio sync (private GitHub repo) ---------- */
+S.sync=load('sync',null); S.syncState={status:S.sync?'idle':'off', at:null, msg:''};
+S.pf.forEach(i=>{ if(!i.id) i.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); if(!i.updated) i.updated=1; });
+function pfMerge(a,b){ const m=new Map(); for(const it of [...a,...b]){ const o=m.get(it.id); if(!o||(it.updated||0)>(o.updated||0)) m.set(it.id,it); } return [...m.values()]; }
+function pfChanged(){ save('portfolio',S.pf); renderPortfolio(); syncSoon(); }
+const b64e=str=>btoa(unescape(encodeURIComponent(str)));
+const b64d=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
+async function gh(path,opt={}){
+  const r=await fetch('https://api.github.com/repos/'+S.sync.owner+'/'+S.sync.repo+path,{cache:'no-store',...opt,
+    headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+S.sync.token,...(opt.headers||{})}});
+  return r;
+}
+async function syncPull(){
+  const r=await gh('/contents/portfolio.json?t='+Date.now());
+  if(r.status===404) return {items:[],sha:null};
+  if(!r.ok) throw new Error(r.status===401?'The access key was rejected (expired or wrong)':r.status===403?'The key has no access to this repo':'GitHub error '+r.status);
+  const j=await r.json(); let items=[]; try{ items=JSON.parse(b64d(j.content)).items||[]; }catch(e){}
+  return {items,sha:j.sha};
+}
+async function syncPush(items,sha){
+  const body={message:'Update portfolio '+new Date().toISOString(),content:b64e(JSON.stringify({app:'aurum',version:2,updated:new Date().toISOString(),items},null,1))};
+  if(sha) body.sha=sha;
+  return gh('/contents/portfolio.json',{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
+}
+let syncBusy=false, syncAgain=false, syncTimer=null;
+function syncSoon(){ if(!S.sync) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,600); }
+async function syncNow(){
+  if(!S.sync) return; if(syncBusy){ syncAgain=true; return; }
+  syncBusy=true; S.syncState={...S.syncState,status:'busy'}; syncBadge();
+  try{
+    for(let attempt=0;attempt<3;attempt++){
+      const remote=await syncPull();
+      const merged=pfMerge(remote.items,S.pf);
+      const changedLocal=JSON.stringify(merged)!==JSON.stringify(S.pf);
+      S.pf=merged; save('portfolio',S.pf); if(changedLocal) renderPortfolio();
+      if(JSON.stringify(merged)===JSON.stringify(remote.items)) break;   // remote already up to date
+      const r=await syncPush(merged,remote.sha);
+      if(r.ok) break;
+      if(r.status===409||r.status===422) continue;                       // someone else wrote first: pull and merge again
+      throw new Error(r.status===403||r.status===404?'The key can read but not write. Set Contents to "Read and write".':'GitHub error '+r.status);
+    }
+    S.syncState={status:'ok',at:new Date(),msg:''};
+  }catch(e){ S.syncState={status:'err',at:new Date(),msg:e.message||String(e)}; }
+  syncBusy=false; syncBadge(); renderSyncPanel();
+  if(syncAgain){ syncAgain=false; syncSoon(); }
+}
+function syncBadge(){
+  const d=$('pfSyncDot'), t=$('pfSyncTxt'); if(!d) return; const st=S.syncState.status;
+  d.className='sdot '+({ok:'ok',err:'err',busy:'busy'}[st]||'');
+  t.textContent=st==='off'?'Sync':st==='busy'?'Syncing…':st==='err'?'Sync error':'Synced';
+}
+function openSync(){ renderSyncPanel(); $('syncDrawer').classList.add('on'); }
+function renderSyncPanel(){
+  const el=$('syncBody'); if(!el) return; const c=S.sync, st=S.syncState;
+  if(c){
+    el.innerHTML=`<p style="color:var(--muted);font-size:13px;margin-top:6px">Connected to the private repo <b style="color:var(--text)">${esc(c.owner)}/${esc(c.repo)}</b>. Changes on this device are saved there within a second, and other devices pick them up when you open My gold.</p>
+      <p style="margin-top:12px;font-size:13px">${st.status==='err'?`<span class="err">⚠ ${esc(st.msg)}</span>`:st.status==='busy'?'Syncing…':st.at?'Last synced '+st.at.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Not synced yet'}</p>
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" id="syncGo">Sync now</button><button class="btn ghost" id="syncOff">Disconnect this device</button></div>
+      <p class="privacy">Disconnecting removes the access key from this browser. Your holdings stay in the private repo and on this device.</p>`;
+    $('syncGo').onclick=syncNow;
+    $('syncOff').onclick=()=>{ S.sync=null; save('sync',null); S.syncState={status:'off'}; syncBadge(); renderSyncPanel(); toast('This device is no longer syncing'); };
+  } else {
+    el.innerHTML=`<p style="color:var(--muted);font-size:13px;margin-top:6px">Keeps your holdings in a private GitHub repo so every device shows the same list. Do this once on each device.</p>
+      <form class="form" id="syncForm" autocomplete="off">
+        <div class="row2"><label>GitHub user<input name="owner" value="ngangom01" required></label><label>Private repo<input name="repo" value="gold-portfolio-data" required></label></div>
+        <label>Access key<input name="token" type="password" placeholder="github_pat_…" required autocomplete="off" spellcheck="false"><span class="hint">Fine-grained key with Contents: Read and write, for this repo only. It is stored only in this browser.</span></label>
+        <div><button class="btn" type="submit">Connect</button></div><p id="syncErr" class="err" style="font-size:13px"></p>
+      </form>`;
+    $('syncForm').onsubmit=async e=>{ e.preventDefault(); const f=e.target; const cfg={owner:f.owner.value.trim(),repo:f.repo.value.trim(),token:f.token.value.trim()};
+      $('syncErr').textContent='Checking…'; const prev=S.sync; S.sync=cfg;
+      try{ const r=await gh(''); if(!r.ok) throw new Error(r.status===401?'GitHub rejected the key. Copy it again, including github_pat_':r.status===404?'Repo not found, or the key does not include it':'GitHub error '+r.status);
+        const j=await r.json(); if(!j.private) throw new Error('This repo is public. Make it private first so nobody else can see your holdings.');
+        save('sync',cfg); S.syncState={status:'idle'}; await syncNow();
+        if(S.syncState.status==='err'){ $('syncErr').textContent=S.syncState.msg; return; }
+        toast('Connected. Your holdings are synced'); renderSyncPanel();
+      }catch(err){ S.sync=prev; $('syncErr').textContent=err.message; }
+    };
+  }
+}
 /* ---------- loop ---------- */
 function renderStatus(){
   const open=anyOpen(), ok=!!S.spot;
@@ -1072,9 +1163,10 @@ async function tickFX(){ await fetchFX(); renderAll(); setTimeout(tickFX, anyOpe
   fetchHistory(); fetchCB();
   setTimeout(tickSpot,30000); setTimeout(tickFX,60000);
   setInterval(renderTimeline,60000);
+  setInterval(()=>{ if(S.page==='portfolio'&&!document.hidden) syncSoon(); },120000);
   setInterval(()=>{renderMarkets();renderStatus();renderReactor(0);},60000);
   setInterval(async()=>{await fetchLatest(); fetchHistory(); fetchCB();},15*60000);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ fetchSpot().then(renderAll); } });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ fetchSpot().then(renderAll); if(S.page==='portfolio') syncSoon(); } });
 })();
 </script>
 </body>
