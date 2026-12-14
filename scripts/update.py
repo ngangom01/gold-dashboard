@@ -175,14 +175,14 @@ def freegoldapi(start_ts):
     return sorted(pts)
 
 
-def backfill_daily():
+def backfill_daily(years=10):
     try:
-        rows = yahoo_rows("5y", "1d")
+        rows = yahoo_rows(f"{years}y", "1d")
         log(f"daily backfill: yahoo {len(rows)} rows")
         return rows
     except Exception as e:
         log(f"daily yahoo failed: {e}")
-    start = datetime.now(timezone.utc) - timedelta(days=5 * 365 + 10)
+    start = datetime.now(timezone.utc) - timedelta(days=years * 365 + 10)
     try:
         gold = freegoldapi(int(start.timestamp()))
         fx = frankfurter(start.date().isoformat())
@@ -237,7 +237,7 @@ def main():
         seed = backfill_intraday()
         have = {r[0] for r in ticks}
         ticks = sorted(ticks + [r for r in seed if r[0] not in have])
-    if len(daily) < 200:
+    if len(daily) < 200 or daily[0][0] > NOW - int(9.8 * 365 * 86400):
         bf = backfill_daily()
         if bf:
             have = {r[0] // 86400 for r in daily}
@@ -269,7 +269,8 @@ def main():
         "1W": block(thin([r for r in ticks if r[0] >= last_t - 7 * 86400], 1800)),
         "1M": block(thin([r for r in ticks if r[0] >= last_t - 31 * 86400], 3600)),
         "1Y": block([r for r in daily if r[0] >= NOW - 366 * 86400]),
-        "5Y": block(thin(daily, 7 * 86400)),
+        "5Y": block(thin([r for r in daily if r[0] >= NOW - 5 * 366 * 86400], 7 * 86400)),
+        "10Y": block(thin([r for r in daily if r[0] >= NOW - 10 * 366 * 86400], 7 * 86400)),
     }
     ranges = {k: v for k, v in ranges.items() if len(v["t"]) >= 2}
     history = {"generated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
