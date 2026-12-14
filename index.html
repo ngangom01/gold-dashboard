@@ -236,6 +236,83 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
   body[data-theme=jarvis] .hero-body{width:100%}
   body[data-theme=jarvis] .reactor{width:250px;height:250px}
 }
+
+/* ================= pages & tabs ================= */
+.page[hidden]{display:none!important}
+.page>.section-h:first-child{margin-top:6px}
+.tabs{display:flex;gap:4px;margin:0 0 22px;border-bottom:1px solid var(--line)}
+.tabs a{display:flex;align-items:center;gap:8px;padding:11px 14px;color:var(--muted);text-decoration:none;font-size:13px;font-weight:500;border-bottom:2px solid transparent;margin-bottom:-1px;letter-spacing:.02em}
+.tabs a svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tabs a.on{color:var(--gold2);border-bottom-color:var(--gold)}
+.tabs a:hover{color:var(--text)}
+body[data-theme=jarvis] .tabs a{text-transform:uppercase;letter-spacing:.14em;font-size:11.5px}
+body[data-theme=jarvis] .tabs a.on{text-shadow:0 0 10px rgba(31,196,239,.7)}
+@media (max-width:700px){
+  body{padding-bottom:calc(74px + env(safe-area-inset-bottom))}
+  .tabs{position:fixed;left:0;right:0;bottom:0;z-index:15;margin:0;border:0;border-top:1px solid var(--line);background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+  .tabs a{flex-direction:column;gap:3px;padding:6px 4px;font-size:10.5px;border:0;margin:0;flex:1;text-align:center;border-radius:10px}
+  .tabs a.on{background:rgba(var(--acc-rgb),.12)}
+  .tabs a svg{width:21px;height:21px}
+  body[data-theme=jarvis] .tabs a{font-size:9.5px;letter-spacing:.08em}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  header{padding-bottom:12px;gap:10px}
+}
+@media (max-width:560px){
+  header{gap:8px}
+  .live{order:3;width:100%;font-size:11px}
+  .hdr-tools{width:100%;flex-wrap:nowrap;gap:6px}
+  .hdr-tools .seg button{padding:7px 8px;font-size:11.5px}
+  #ccySeg{flex:1;justify-content:space-between}
+  .tl-lbl{display:none}
+  .trio{grid-template-columns:1fr 1fr;gap:0 14px}
+  .trio .cur:not(.primary){display:block}
+  .trio .cur.primary .val{font-size:40px}
+  .trio .cur:not(.primary) .val{font-size:24px}
+  body[data-theme=jarvis] .hdr-tools .seg button{letter-spacing:.06em;font-size:10.5px}
+}
+/* ================= portfolio ================= */
+.pf-top{display:grid;grid-template-columns:1.1fr 1fr;gap:16px}
+.pf-total .big{font-family:var(--num);font-weight:700;font-size:clamp(34px,5vw,52px);color:var(--gold2);letter-spacing:-.02em;line-height:1.1;margin:8px 0 4px}
+body[data-theme=jarvis] .pf-total .big{text-shadow:0 0 16px rgba(31,196,239,.55)}
+.pf-kv{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.pf-kv div{border-top:1px solid var(--line);padding-top:8px}
+.pf-kv span{display:block;font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.pf-kv b{font-size:15px;font-weight:600}
+.up{color:var(--up)} .down{color:var(--down)}
+table.pf{width:100%;border-collapse:collapse}
+table.pf th{font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--faint);font-weight:500;text-align:right;padding:6px 0 6px 10px;white-space:nowrap}
+table.pf td{border-top:1px solid var(--line2);padding:9px 0 9px 10px;text-align:right;vertical-align:top}
+table.pf th:first-child,table.pf td:first-child{text-align:left;padding-left:0}
+table.pf td .s{font-size:11.5px}
+table.pf td .num{white-space:nowrap}
+.pf-countries{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.pf-c h3{font-family:var(--serif);font-size:22px;font-weight:600}
+body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transform:uppercase}
+.pf-c .v{font-family:var(--num);font-weight:700;font-size:28px;color:var(--gold2);margin-top:8px}
+.pf-c .meta{color:var(--muted);font-size:12.5px;margin-top:2px}
+.pf-item{display:grid;grid-template-columns:1fr auto;gap:4px 12px;padding:12px 0;border-top:1px solid var(--line2);cursor:pointer}
+.pf-item:first-of-type{border-top:0}
+.pf-item:hover .nm{color:var(--gold2)}
+.pf-item .nm{font-weight:600}
+.pf-item .sub{color:var(--muted);font-size:12px}
+.pf-item .val{text-align:right;font-weight:600}
+.pf-group{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);margin:16px 0 4px}
+.pf-actions{display:flex;gap:10px;flex-wrap:wrap}
+.pf-legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-top:12px;flex-wrap:wrap}
+.pf-legend i{display:inline-block;width:18px;height:0;border-top:2px solid var(--gold2);vertical-align:middle;margin-right:6px}
+.pf-legend i.inv{border-top:2px dashed var(--muted)}
+.empty{text-align:center;padding:36px 16px}
+.empty p{color:var(--muted);max-width:420px;margin:8px auto 18px}
+.form{display:grid;gap:14px;margin-top:16px}
+.form label{display:grid;gap:6px;font-size:12px;color:var(--muted);letter-spacing:.04em}
+.form input,.form select,.form textarea{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px 12px;font:500 15px var(--sans);width:100%}
+.form .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form .inline{display:flex;gap:8px;align-items:center}
+.form .inline input{flex:1}
+.form .hint{font-size:12px;color:var(--faint)}
+.privacy{font-size:12px;color:var(--faint);margin-top:14px;line-height:1.5}
+@media (max-width:900px){ .pf-top{grid-template-columns:1fr} }
+@media (max-width:560px){ .pf-kv{grid-template-columns:1fr 1fr} .form .row2{grid-template-columns:1fr 1fr} }
 </style>
 </head>
 <body>
@@ -248,7 +325,7 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
     </div>
     <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
     <div class="hdr-tools">
-    <div class="seg" id="themeSeg" aria-label="Theme"><button data-t="gold">◆ Gold</button><button data-t="jarvis">◎ Jarvis</button></div>
+    <div class="seg" id="themeSeg" aria-label="Theme"><button data-t="gold" title="Gold theme">◆<span class="tl-lbl"> Gold</span></button><button data-t="jarvis" title="Jarvis theme">◎<span class="tl-lbl"> Jarvis</span></button></div>
     <div class="seg" id="ccySeg" role="tablist" aria-label="Show prices in" title="Show prices in">
       <button data-c="LOCAL">Local</button><button data-c="INR">₹ INR</button><button data-c="EUR">€ EUR</button><button data-c="USD">$ USD</button>
     </div>
@@ -257,7 +334,15 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
     </button>
     </div>
   </header>
+  <nav class="tabs" id="tabs" aria-label="Pages">
+    <a href="#overview" data-p="overview"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3"/></svg><span>Live</span></a>
+    <a href="#markets" data-p="markets"><svg viewBox="0 0 24 24"><path d="M4 19 7 9h10l3 10z"/><path d="M9 9V5h6v4"/></svg><span>Markets</span></a>
+    <a href="#history" data-p="history"><svg viewBox="0 0 24 24"><path d="M3 17l5-6 4 3 6-8 3 3"/><path d="M3 21h18"/></svg><span>History</span></a>
+    <a href="#bank" data-p="bank"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6"/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/></svg><span>Bank</span></a>
+    <a href="#portfolio" data-p="portfolio"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><path d="M3 13h18"/></svg><span>My gold</span></a>
+  </nav>
 
+  <div class="page" data-page="overview">
   <!-- HERO -->
   <section class="hero">
     <div class="card hero-main">
@@ -300,7 +385,9 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
   <!-- SESSIONS -->
   <div class="section-h"><h2>Trading sessions</h2><p id="tlNote">Today in your time zone</p></div>
   <section class="card tl" id="timeline"></section>
+  </div>
 
+  <div class="page" data-page="markets">
   <!-- MARKETS -->
   <div class="section-h"><h2>Bars by market</h2><p>Buy and sell prices for 24K bars, estimated from live spot plus local duties, taxes and dealer spreads</p></div>
   <section class="markets" id="markets"></section>
@@ -308,11 +395,14 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
   <!-- COMPARE -->
   <div class="section-h"><h2>Where a 10 g bar costs least</h2><p id="cmpNote">Buy price, converted to euro</p></div>
   <section class="card" id="compare"></section>
+  <footer>
+    <h4>How prices are worked out</h4>
+    <p>Live spot comes from gold-api.com, with Coinbase as a backup, and exchange rates from Coinbase. Both refresh every 30–60 seconds while any market is open. Free per-exchange feeds for SGE, MCX, LBMA, Xetra and COMEX aren't available, so each market's reference price is <b>spot × FX × (1 + local premium) × (1 + import duty)</b>. A bar's <b>buy</b> price adds the dealer premium for its size, plus VAT or GST. Its <b>sell</b> (buy-back) price subtracts the dealer discount. Mumbai uses the 15% import duty in force since May 2026 (10% BCD + 5% AIDC) and 3% GST. Investment gold is VAT-exempt in Germany and the UK. Every assumption can be changed under ⚙. Treat these as reference estimates, not dealer quotes.</p>
+    <p style="margin-top:8px" id="diag"></p>
+  </footer>
+  </div>
 
-  <!-- COMMERZBANK -->
-  <div class="section-h"><h2>Commerzbank vs dashboard</h2><p id="cbMeta">Loading the Commerzbank counter list…</p></div>
-  <section class="card" id="cb"><p class="note">Waiting for the first Commerzbank list.</p></section>
-
+  <div class="page" data-page="history">
   <!-- CHART -->
   <div class="section-h"><h2>Price history</h2><p id="histMeta">Loading history…</p></div>
   <section class="card chart-card">
@@ -333,15 +423,40 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
     <div class="chart-box"><canvas id="chart" aria-label="Gold price history chart"></canvas></div>
     <p class="note" id="chartNote">Day, week and month charts use live spot snapshots taken every 15 minutes. Year and 5-year charts use daily closes. The first fill-in may come from COMEX futures, which usually sit a few dollars an ounce above spot.</p>
   </section>
+  </div>
 
-  <footer>
-    <h4>How prices are worked out</h4>
-    <p>Live spot comes from gold-api.com, with Coinbase as a backup, and exchange rates from Coinbase. Both refresh every 30–60 seconds while any market is open. Free per-exchange feeds for SGE, MCX, LBMA, Xetra and COMEX aren't available, so each market's reference price is <b>spot × FX × (1 + local premium) × (1 + import duty)</b>. A bar's <b>buy</b> price adds the dealer premium for its size, plus VAT or GST. Its <b>sell</b> (buy-back) price subtracts the dealer discount. Mumbai uses the 15% import duty in force since May 2026 (10% BCD + 5% AIDC) and 3% GST. Investment gold is VAT-exempt in Germany and the UK. Every assumption can be changed under ⚙. Treat these as reference estimates, not dealer quotes.</p>
-    <p style="margin-top:8px" id="diag"></p>
-  </footer>
+  <div class="page" data-page="bank">
+  <!-- COMMERZBANK -->
+  <div class="section-h"><h2>Commerzbank vs dashboard</h2><p id="cbMeta">Loading the Commerzbank counter list…</p></div>
+  <section class="card" id="cb"><p class="note">Waiting for the first Commerzbank list.</p></section>
+  </div>
+
+  <div class="page" data-page="portfolio" id="pfPage"></div>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="drawer" id="pfDrawer"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pfFormTitle">Add gold</h2><button class="iconbtn" id="pfClose" aria-label="Close">✕</button></div>
+  <form class="form" id="pfForm" autocomplete="off">
+    <label>Description<input name="name" placeholder="e.g. 10 g Heraeus bar, wedding necklace" maxlength="80" required></label>
+    <div class="row2">
+      <label>Type<select name="type"><option value="bar">Bar</option><option value="coin">Coin</option><option value="jewellery">Jewellery</option></select></label>
+      <label>Kept in<select name="country"><option value="DE">Germany</option><option value="IN">India</option></select></label>
+    </div>
+    <div class="row2">
+      <label>Weight (each piece)<div class="inline"><input name="weight" type="number" step="any" min="0" inputmode="decimal" required><select name="unit" style="width:auto"><option value="g">g</option><option value="san">San</option></select></div><span class="hint" id="pfWHint"></span></label>
+      <label>Pieces<input name="qty" type="number" min="1" step="1" value="1" inputmode="numeric"></label>
+    </div>
+    <div class="row2">
+      <label>Carat<select name="carat"><option value="24">24K · 999</option><option value="22">22K · 916</option><option value="21">21K · 875</option><option value="18">18K · 750</option><option value="14">14K · 585</option></select></label>
+      <label>Purchase date<input name="date" type="date" required></label>
+    </div>
+    <label>Price paid (total for all pieces)<div class="inline"><input name="price" type="number" step="any" min="0" inputmode="decimal" required><select name="pccy" style="width:auto"><option value="EUR">EUR</option><option value="INR">INR</option></select></div><span class="hint" id="pfPHint"></span></label>
+    <label>Note (optional)<input name="note" maxlength="120" placeholder="Dealer, invoice no., hallmark…"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="pfDelete" hidden>Delete</button></div>
+  </form>
+</div></div>
+
 <!-- SETTINGS -->
 <div class="drawer" id="drawer"><div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2>Pricing assumptions</h2><button class="iconbtn" id="closeSet" aria-label="Close">✕</button></div>
@@ -486,7 +601,7 @@ async function fetchHistory(){
   try{ S.hist=await getJSON('data/history.json?t='+Date.now(),15000); delete S.errors.hist;
     if(S.changePct==null){ const d=S.hist.ranges['1D']; if(d&&d.xau.length>1) S.changePct=(d.xau.at(-1)/d.xau[0]-1)*100; }
   }catch(e){ S.errors.hist='History not available yet: '+e.message; }
-  drawChart(); renderReactor(0);
+  drawChart(); renderReactor(0); renderPortfolio();
 }
 
 /* ---------- render: hero / fx ---------- */
@@ -750,6 +865,181 @@ bindSeg('chartCcy','c','chartCcy',drawChart);
 bindSeg('chartUnit','u','chartUnit',drawChart);
 $('calcQty').oninput=renderCalc; $('calcUnit').onchange=renderCalc;
 
+/* ---------- pages ---------- */
+const PAGES=['overview','markets','history','bank','portfolio'];
+S.page=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):load('page','overview');
+function showPage(id,scroll){
+  if(!PAGES.includes(id)) id='overview';
+  S.page=id; save('page',id);
+  document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==id);
+  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===id));
+  if(id==='history') drawChart();
+  if(id==='portfolio') renderPortfolio();
+  if(scroll) window.scrollTo({top:0});
+}
+window.addEventListener('hashchange',()=>{ document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); showPage(location.hash.slice(1),true); });
+
+/* ---------- portfolio ---------- */
+S.pf=load('portfolio',[]); S.pfMode=load('pfMode','market'); S.pfRange=load('pfRange','ALL');
+const COUNTRY={IN:{name:'India',ccy:'INR',mk:'BOM'},DE:{name:'Germany',ccy:'EUR',mk:'FRA'}};
+const TYPES={bar:'Bar',coin:'Coin',jewellery:'Jewellery'};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pfGrams=it=>(+it.weight)*(it.unit==='san'?SAN:1)*(+it.qty||1);
+const pfFine=it=>pfGrams(it)*(+it.carat)/24;
+const pfTs=it=>new Date(it.date+'T12:00:00').getTime()/1000;
+function inDuty(ts){ // India import duty that applied at time ts
+  if(ts>=Date.UTC(2026,4,12,18,30)/1000) return S.cfg.BOM.duty;   // 15% from 13 May 2026 (IST)
+  if(ts>=Date.UTC(2024,6,23,18,30)/1000) return 6;                // 6% from 24 Jul 2024
+  if(ts>=Date.UTC(2022,5,30,18,30)/1000) return 15;               // 15% from 1 Jul 2022
+  return 10.75;
+}
+function pfFactor(cc,ts){ const m=S.cfg[COUNTRY[cc].mk]; let f=1+m.localPrem/100; if(cc==='IN') f*=1+inDuty(ts)/100; if(S.pfMode==='buyback') f*=1-m.sellDisc/100; return f; }
+function seriesPoints(){ // merged history, finest resolution available for each period
+  const R=S.hist&&S.hist.ranges; if(!R) return [];
+  let pts=[];
+  for(const k of ['10Y','1Y','1M','1W','1D']){ const r=R[k]; if(!r||!r.t.length) continue;
+    const t0=r.t[0]; pts=pts.filter(p=>p.t<t0);
+    for(let i=0;i<r.t.length;i++) pts.push({t:r.t[i],xau:r.xau[i],eurusd:r.eurusd[i],usdinr:r.usdinr[i]}); }
+  return pts;
+}
+function pointAt(ts){
+  const pts=S._pts||[]; if(!pts.length||pts[0].t>ts) return null;
+  let lo=0,hi=pts.length-1; while(lo<hi){const mid=(lo+hi+1)>>1; if(pts[mid].t<=ts) lo=mid; else hi=mid-1;}
+  return pts[lo];
+}
+const livePt=()=>S.spot&&S.fx.EUR?{t:Date.now()/1000,xau:S.spot,eurusd:1/S.fx.EUR,usdinr:S.fx.INR}:null;
+function pfVal(it,pt){ const cc=COUNTRY[it.country].ccy; return pfFine(it)*pt.xau/OZ*(cc==='INR'?pt.usdinr:1/pt.eurusd)*pfFactor(it.country,pt.t); } // native ccy
+const pfCost=it=>conv(+it.price,it.pccy,COUNTRY[it.country].ccy); // converted at the live rate
+function pfPerf(items,ts,pt,live){ // change since ts, per country (native) and total (display ccy, live rates)
+  const by={}, P=primary();
+  for(const it of items){ const c=it.country; by[c]=by[c]||{start:0,now:0};
+    by[c].now+=pfVal(it,live);
+    by[c].start+= (ts!=null && pt && pfTs(it)<=ts) ? pfVal(it,pt) : pfCost(it); }
+  let ts0=0,tn=0; for(const c in by){ ts0+=conv(by[c].start,COUNTRY[c].ccy,P); tn+=conv(by[c].now,COUNTRY[c].ccy,P); }
+  by.ALL={start:ts0,now:tn}; return by;
+}
+function chgCell(o,ccy){ if(!o) return '—'; const d=o.now-o.start, p=o.start?d/o.start*100:0, cls=d>0.005?'up':d<-0.005?'down':'';
+  return `<div class="num ${cls}">${d>=0?'+':'−'}${fmt(Math.abs(d),ccy,ccy==='INR'?0:2)}</div><div class="s num ${cls}">${d>=0?'▲':'▼'} ${pct(p)}</div>`; }
+
+function renderPortfolio(){
+  const el=$('pfPage'); if(!el||S.page!=='portfolio') return;
+  S._pts=seriesPoints();
+  const items=S.pf, P=primary(), live=livePt();
+  const head=`<div class="section-h"><h2>My gold</h2><div class="pf-actions"><div class="seg" id="pfModeSeg"><button data-m="market">Market value</button><button data-m="buyback">Buy-back value</button></div><button class="btn" id="pfAdd">+ Add</button></div></div>`;
+  if(!items.length){
+    el.innerHTML=head+`<div class="card empty"><h2>Track your gold</h2><p>Add your bars, coins and jewellery in India and Germany. Enter weights in grams or San, the carat, the purchase date and what you paid in rupees or euro. The portfolio is valued live and shows how it's doing by day, week, month, year and since purchase.</p><button class="btn" id="pfAdd2">+ Add your first piece</button><p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub or anywhere else.</p><div class="pf-actions" style="justify-content:center"><button class="btn ghost" id="pfImport">Import backup</button></div></div>`;
+    bindPf(); return;
+  }
+  if(!live){ el.innerHTML=head+'<div class="card"><p class="note">Waiting for live prices…</p></div>'; bindPf(); return; }
+  const countries=['IN','DE'].filter(c=>items.some(i=>i.country===c));
+  const nowTs=live.t, d=S.latest&&S.latest.day;
+  const periods=[];
+  if(d&&d.prevClose){ const pc=d.prevClose; periods.push(['Today',d.start,{t:d.start,xau:pc.USD,eurusd:pc.USD/pc.EUR,usdinr:pc.INR/pc.USD}]); }
+  for(const [l,days] of [['Week',7],['Month',30],['Year',365]]){ const ts=nowTs-days*86400; periods.push([l,ts,pointAt(ts)]); }
+  const rows=periods.map(([l,ts,pt])=>[l,pfPerf(items,ts,pt,live)]);
+  const all=pfPerf(items,null,null,live); rows.push(['All time',all]);
+  const fine=items.reduce((a,i)=>a+pfFine(i),0), gross=items.reduce((a,i)=>a+pfGrams(i),0);
+  const gain=all.ALL.now-all.ALL.start, gp=all.ALL.start?gain/all.ALL.start*100:0, gcls=gain>=0?'up':'down';
+  const alt=P==='EUR'?'INR':'EUR';
+  const top=`<div class="pf-top">
+    <div class="card pf-total"><div class="eyebrow">${S.pfMode==='market'?'Market value':'Buy-back value'} · all holdings</div>
+      <div class="big num">${fmt(all.ALL.now,P,P==='INR'?0:2)}</div>
+      <div class="num" style="color:var(--muted)">≈ ${fmt(conv(all.ALL.now,P,alt),alt,alt==='INR'?0:2)} at today's rate</div>
+      <div class="pf-kv">
+        <div><span>Invested</span><b class="num">${fmt(all.ALL.start,P,P==='INR'?0:2)}</b></div>
+        <div><span>Gain</span><b class="num ${gcls}">${gain>=0?'+':'−'}${fmt(Math.abs(gain),P,P==='INR'?0:2)} · ${pct(gp,1)}</b></div>
+        <div><span>Fine gold</span><b class="num">${fine.toFixed(2)} g</b></div>
+        <div><span>In San</span><b class="num">${(fine/SAN).toFixed(2)}</b></div>
+        <div><span>Gross weight</span><b class="num">${gross.toFixed(2)} g</b></div>
+        <div><span>Pieces</span><b class="num">${items.reduce((a,i)=>a+(+i.qty||1),0)}</b></div>
+      </div></div>
+    <div class="card"><div class="eyebrow">Performance</div>
+      <table class="pf" style="margin-top:8px"><thead><tr><th></th><th>Total · ${P}</th>${countries.map(c=>`<th>${COUNTRY[c].name} · ${COUNTRY[c].ccy}</th>`).join('')}</tr></thead>
+      <tbody>${rows.map(([l,o])=>`<tr><td>${l}</td><td>${chgCell(o.ALL,P)}</td>${countries.map(c=>`<td>${chgCell(o[c],COUNTRY[c].ccy)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <p class="note">Week, month and year compare today's value with each piece's value back then, or with its price if you bought it later. Rupee and euro totals are converted at today's rate.</p></div>
+  </div>`;
+  const ctry=`<div class="section-h"><h2>By country</h2><p>Valued at the ${S.pfMode==='market'?'local market price':'local dealer buy-back price'}: Mumbai incl. ${S.cfg.BOM.duty}% import duty for India, Frankfurt for Germany</p></div>
+    <div class="pf-countries">${countries.map(c=>{ const its=items.filter(i=>i.country===c), o=all[c], cc=COUNTRY[c].ccy, oc=cc==='INR'?'EUR':'INR', g=o.now-o.start;
+      return `<div class="card pf-c"><h3>${COUNTRY[c].name}</h3><div class="v num">${fmt(o.now,cc,cc==='INR'?0:2)}</div>
+        <div class="meta num">≈ ${fmt(conv(o.now,cc,oc),oc,oc==='INR'?0:2)} · ${its.reduce((a,i)=>a+pfFine(i),0).toFixed(2)} g fine · ${its.length} item${its.length>1?'s':''}</div>
+        <div class="pf-kv"><div><span>Paid</span><b class="num">${fmt(o.start,cc,cc==='INR'?0:2)}</b></div><div><span>Gain</span><b class="num ${g>=0?'up':'down'}">${pct(o.start?g/o.start*100:0,1)}</b></div><div><span>Today</span><b class="num">${rows[0]&&rows[0][0]==='Today'&&rows[0][1][c]?pct((rows[0][1][c].now/rows[0][1][c].start-1)*100):'—'}</b></div></div></div>`; }).join('')}</div>`;
+  const chart=`<div class="section-h"><h2>Value over time</h2><div class="seg" id="pfRangeSeg"><button data-r="1M">Month</button><button data-r="1Y">Year</button><button data-r="ALL">All</button></div></div>
+    <div class="card chart-card"><div class="pf-legend"><span><i></i>Portfolio value (${P})</span><span><i class="inv"></i>Amount invested</span></div><div class="chart-box" style="height:300px"><canvas id="pfChart"></canvas></div>
+    <p class="note">Uses the dashboard's price history: daily for the last year, weekly before that.</p></div>`;
+  const list=`<div class="section-h"><h2>Holdings</h2><p>Tap a piece to edit it</p></div><div class="card">${countries.map(c=>`<div class="pf-group">${COUNTRY[c].name}</div>`+
+    items.map((it,idx)=>[it,idx]).filter(([it])=>it.country===c).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([it,idx])=>{
+      const cc=COUNTRY[c].ccy, v=pfVal(it,live), cost=pfCost(it), g=v-cost;
+      const w=it.unit==='san'?`${(+it.weight).toLocaleString()} San (${(+it.weight*SAN).toFixed(2)} g)`:`${(+it.weight).toLocaleString()} g`;
+      return `<div class="pf-item" data-i="${idx}"><div><div class="nm">${esc(it.name)}</div><div class="sub">${TYPES[it.type]} · ${(+it.qty||1)>1?it.qty+' × ':''}${w} · ${it.carat}K · ${new Date(it.date+'T12:00:00').toLocaleDateString([], {dateStyle:'medium'})}</div><div class="sub">Paid ${fmt(+it.price,it.pccy,it.pccy==='INR'?0:2)}${it.pccy!==cc?' ≈ '+fmt(cost,cc,cc==='INR'?0:2):''}${it.note?' · '+esc(it.note):''}</div></div>
+        <div class="val num">${fmt(v,cc,cc==='INR'?0:2)}<div class="sub ${g>=0?'up':'down'}">${g>=0?'▲':'▼'} ${pct(cost?g/cost*100:0,1)}</div></div></div>`; }).join('')).join('')}</div>
+    <div class="pf-actions" style="margin-top:16px"><button class="btn ghost" id="pfExport">Export backup</button><button class="btn ghost" id="pfImport">Import backup</button></div>
+    <p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub, which hosts this public site. Use Export to keep a backup or to move them to another phone or computer.</p>`;
+  el.innerHTML=head+top+ctry+chart+list;
+  bindPf(); drawPfChart(items,live);
+}
+let pfChart;
+function drawPfChart(items,live){
+  const cv=$('pfChart'); if(!cv||!window.Chart) return;
+  const P=primary(), first=Math.min(...items.map(pfTs));
+  const from=S.pfRange==='1M'?live.t-31*86400:S.pfRange==='1Y'?live.t-366*86400:first-86400*3;
+  const pts=(S._pts||[]).filter(p=>p.t>=from).concat([live]);
+  const ser=pts.map(pt=>{ let v=0,inv=0; for(const it of items){ if(pfTs(it)>pt.t) continue; v+=conv(pfVal(it,pt),COUNTRY[it.country].ccy,P); inv+=conv(pfCost(it),COUNTRY[it.country].ccy,P); } return {x:pt.t*1000,v,inv}; });
+  const cs=getComputedStyle(document.body), V=n=>cs.getPropertyValue(n).trim(), A=V('--acc-rgb'), J=S.theme==='jarvis', dp=P==='INR'?0:2;
+  const ctx=cv.getContext('2d'), grad=ctx.createLinearGradient(0,0,0,300); grad.addColorStop(0,`rgba(${A},.25)`); grad.addColorStop(1,`rgba(${A},0)`);
+  if(pfChart) pfChart.destroy();
+  pfChart=new Chart(ctx,{type:'line',data:{datasets:[
+    {label:'Value',data:ser.map(p=>({x:p.x,y:p.v})),borderColor:V('--gold2'),backgroundColor:grad,fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.15},
+    {label:'Invested',data:ser.map(p=>({x:p.x,y:p.inv})),borderColor:V('--muted'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:3,stepped:true,fill:false}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,interaction:{mode:'index',intersect:false},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:V('--tip'),borderColor:`rgba(${A},.45)`,borderWidth:1,titleColor:V('--muted'),bodyColor:V('--text'),bodyFont:{family:J?'Rajdhani':'Manrope',weight:'700',size:13},padding:10,
+        callbacks:{title:it=>new Date(it[0].parsed.x).toLocaleDateString([], {dateStyle:'medium'}),label:it=>`${it.dataset.label}: ${fmt(it.parsed.y,P,dp)}`}}},
+      scales:{x:{type:'linear',min:ser[0].x,max:ser.at(-1).x,grid:{display:false},border:{color:`rgba(${A},.25)`},ticks:{color:V('--faint'),maxTicksLimit:6,font:{size:11},callback:v=>new Date(v).toLocaleDateString([], S.pfRange==='1M'?{day:'numeric',month:'short'}:{month:'short',year:'2-digit'})}},
+        y:{position:'right',grid:{color:J?`rgba(${A},.10)`:'rgba(243,237,224,.05)'},border:{display:false},ticks:{color:V('--faint'),maxTicksLimit:6,font:{size:11},callback:v=>fmt(v,P,0)}}}}});
+}
+function bindPf(){
+  const seg=(id,attr,key,after)=>{ const el=$(id); if(!el) return; el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===S[key]));
+    el.onclick=e=>{const b=e.target.closest('button'); if(!b) return; S[key]=b.dataset[attr]; save(key,S[key]); renderPortfolio(); after&&after();}; };
+  seg('pfModeSeg','m','pfMode'); seg('pfRangeSeg','r','pfRange');
+  ['pfAdd','pfAdd2'].forEach(id=>$(id)&&($(id).onclick=()=>openPfForm(null)));
+  document.querySelectorAll('.pf-item').forEach(r=>r.onclick=()=>openPfForm(+r.dataset.i));
+  if($('pfExport')) $('pfExport').onclick=()=>{ const blob=new Blob([JSON.stringify({app:'aurum',version:1,exported:new Date().toISOString(),items:S.pf},null,2)],{type:'application/json'});
+    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aurum-portfolio-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
+  if($('pfImport')) $('pfImport').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
+    inp.onchange=async()=>{ try{ const j=JSON.parse(await inp.files[0].text()); const arr=Array.isArray(j)?j:j.items; if(!Array.isArray(arr)) throw 0;
+      const ok=arr.filter(i=>i&&i.weight>0&&i.date&&COUNTRY[i.country]); S.pf=ok; save('portfolio',S.pf); renderPortfolio(); toast(`Imported ${ok.length} item${ok.length===1?'':'s'}`); }
+      catch(e){ toast('That file is not an Aurum backup'); } }; inp.click(); };
+}
+let pfEditing=null;
+function openPfForm(idx){
+  pfEditing=idx; const f=$('pfForm'); f.reset();
+  const it=idx!=null?S.pf[idx]:{type:'bar',country:'DE',unit:'g',qty:1,carat:24,date:new Date().toISOString().slice(0,10),pccy:'EUR'};
+  for(const k of ['name','type','country','weight','unit','qty','carat','date','price','pccy','note']) if(it[k]!=null) f.elements[k].value=it[k];
+  $('pfFormTitle').textContent=idx!=null?'Edit gold':'Add gold';
+  const del=$('pfDelete'); del.hidden=idx==null; del.textContent='Delete'; del.dataset.armed='';
+  pfHints(); $('pfDrawer').classList.add('on');
+}
+function pfHints(){
+  const f=$('pfForm'), w=+f.elements.weight.value||0, u=f.elements.unit.value, q=+f.elements.qty.value||1, k=+f.elements.carat.value;
+  const g=w*(u==='san'?SAN:1);
+  $('pfWHint').textContent=w?(u==='san'?`= ${g.toFixed(3)} g`:`= ${(g/SAN).toFixed(3)} San`)+(q>1?` each · ${(g*q).toFixed(2)} g total`:'')+(k<24?` · ${(g*q*k/24).toFixed(2)} g fine`:''):'';
+  const pr=+f.elements.price.value||0, pc=f.elements.pccy.value, oc=pc==='INR'?'EUR':'INR';
+  $('pfPHint').textContent=pr&&S.fx.EUR?`≈ ${fmt(conv(pr,pc,oc),oc,oc==='INR'?0:2)} at today's rate`+(g?` · ${fmt(pr/(g*q*k/24),pc,2)} per fine gram`:''):'';
+}
+$('pfForm').addEventListener('input',e=>{ if(e.target.name==='country'&&pfEditing==null&&!$('pfForm').elements.price.value){ $('pfForm').elements.pccy.value=e.target.value==='IN'?'INR':'EUR'; if(e.target.value==='IN') $('pfForm').elements.carat.value=$('pfForm').elements.type.value==='jewellery'?22:24; }
+  if(e.target.name==='type'&&e.target.value==='jewellery'&&$('pfForm').elements.country.value==='IN') $('pfForm').elements.carat.value=22;
+  pfHints(); });
+$('pfForm').onsubmit=e=>{ e.preventDefault(); const f=e.target, it={};
+  for(const k of ['name','type','country','unit','date','pccy','note']) it[k]=f.elements[k].value.trim();
+  for(const k of ['weight','qty','carat','price']) it[k]=+f.elements[k].value;
+  if(!(it.weight>0)||!(it.price>=0)||!it.date){ toast('Please fill weight, date and price'); return; }
+  it.qty=Math.max(1,Math.round(it.qty||1));
+  if(pfEditing!=null){ it.id=S.pf[pfEditing].id; S.pf[pfEditing]=it; } else { it.id=Date.now().toString(36); S.pf.push(it); }
+  save('portfolio',S.pf); $('pfDrawer').classList.remove('on'); renderPortfolio(); toast(pfEditing!=null?'Saved':'Added to your portfolio'); };
+$('pfDelete').onclick=()=>{ const b=$('pfDelete'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to delete'; return; }
+  S.pf.splice(pfEditing,1); save('portfolio',S.pf); $('pfDrawer').classList.remove('on'); renderPortfolio(); toast('Deleted'); };
+$('pfClose').onclick=()=>$('pfDrawer').classList.remove('on');
+$('pfDrawer').onclick=e=>{ if(e.target.id==='pfDrawer') $('pfDrawer').classList.remove('on'); };
+
 /* ---------- loop ---------- */
 function renderStatus(){
   const open=anyOpen(), ok=!!S.spot;
@@ -758,13 +1048,14 @@ function renderStatus(){
   const errs=Object.entries(S.errors).filter(([k])=>!k.includes(':')||!S.spot);
   $('diag').innerHTML=`Spot: ${S.spotSrc||'—'} · FX: ${S.fxSrc||'—'}`+(errs.length?` · <span class="err">${errs.map(e=>e[1]).join(' · ')}</span>`:'');
 }
-function renderAll(){ renderHero(); renderFX(); renderMarkets(); renderCompare(); renderStatus(); if(S.cb) renderCBSafe(); }
+function renderAll(){ renderHero(); renderFX(); renderMarkets(); renderCompare(); renderStatus(); if(S.cb) renderCBSafe(); if(S.page==='portfolio'&&!$('pfDrawer').classList.contains('on')) renderPortfolio(); }
 function renderCBSafe(){ const keep=$('cbApplied')&&$('cbApplied').textContent; renderCB(); if(keep) $('cbApplied').textContent=keep; }
 
 async function tickSpot(){ await fetchSpot(); renderAll(); setTimeout(tickSpot, anyOpen()?30000:300000); }
 async function tickFX(){ await fetchFX(); renderAll(); setTimeout(tickFX, anyOpen()?60000:600000); }
 
 (async function init(){
+  showPage(S.page);
   renderTimeline();
   await fetchLatest();
   await Promise.all([fetchFX(), fetchSpot()]);
