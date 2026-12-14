@@ -11,6 +11,7 @@ permissions:
   contents: write
   pages: write
   id-token: write
+  actions: write
 
 concurrency:
   group: pages
@@ -48,3 +49,19 @@ jobs:
     steps:
       - id: deployment
         uses: actions/deploy-pages@v4
+
+  # GitHub's cron often starts late or not at all on new repos, so each run queues the next one ~15 min later.
+  next:
+    needs: [build, deploy]
+    if: always() && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Wait, then start the next update (unless one is already queued)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          sleep 780
+          busy=$(gh run list -R "$REPO" --workflow update.yml --json status,databaseId \
+                 --jq '[.[] | select((.status=="queued" or .status=="pending" or .status=="waiting" or .status=="in_progress") and .databaseId != ${{ github.run_id }})] | length')
+          if [ "$busy" = "0" ]; then gh workflow run update.yml -R "$REPO" --ref main; else echo "another run already queued ($busy)"; fi

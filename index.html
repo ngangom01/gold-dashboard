@@ -272,6 +272,7 @@ body[data-theme=jarvis] .hero{grid-template-columns:1.6fr 1fr}
       <div class="hero-sub">
         <span>Troy ounce <b class="num" id="hOz">—</b></span>
         <span>10 g <b class="num" id="h10">—</b></span>
+        <span>Day high / low <b class="num" id="hHL">—</b></span>
         <span>Source <b id="hSrc">—</b></span>
         <span>Updated <b class="num" id="hTime">—</b></span>
       </div>
@@ -490,9 +491,15 @@ async function fetchHistory(){
 
 /* ---------- render: hero / fx ---------- */
 function setFlash(el,dir){ if(!dir) return; el.classList.remove('flash-up','flash-down'); void el.offsetWidth; el.classList.add(dir>0?'flash-up':'flash-down'); }
-function chgHTML(el){
-  if(S.changePct==null){ el.textContent=''; return; }
-  const p=S.changePct; el.className='chg num '+(p>0.005?'up':p<-0.005?'down':'flat');
+function dayInfo(c){ // today's change, high, low per ounce in currency c, using spot only
+  const d=S.latest&&S.latest.day, cur=S.spot?conv(S.spot,'USD',c):null;
+  if(!d||!d.prevClose||cur==null) return {chg:S.changePct, hi:null, lo:null};
+  const hi=Math.max(cur, d.hi?d.hi[c]:cur), lo=Math.min(cur, d.lo?d.lo[c]:cur);
+  return {chg:(cur/d.prevClose[c]-1)*100, abs:cur-d.prevClose[c], hi, lo};
+}
+function chgHTML(el,c){
+  const p=dayInfo(c).chg;
+  if(p==null){ el.textContent=''; return; } el.className='chg num '+(p>0.005?'up':p<-0.005?'down':'flat');
   el.textContent=(p>0?'▲ ':p<0?'▼ ':'')+pct(p)+' today';
 }
 function renderHero(){
@@ -500,11 +507,12 @@ function renderHero(){
   const P=primary(), dir=S.prevSpot?Math.sign(S.spot-S.prevSpot):0;
   document.querySelectorAll('.trio .cur').forEach(el=>{ const on=el.dataset.c===P; el.classList.toggle('primary',on); el.style.order=on?-1:0; });
   [['USD','hUSD','hChgUSD'],['EUR','hEUR','hChgEUR'],['INR','hINR','hChgINR']].forEach(([c,v,ch])=>{
-    const val=conv(g,'USD',c); $(v).textContent=fmt(val,c); setFlash($(v).parentElement,dir); chgHTML($(ch));
+    const val=conv(g,'USD',c); $(v).textContent=fmt(val,c); setFlash($(v).parentElement,dir); chgHTML($(ch),c);
   });
   const alt=P==='EUR'?'INR':'EUR';
   $('hOz').textContent=fmt(conv(S.spot,'USD',P),P,P==='INR'?0:2)+' · '+fmt(conv(S.spot,'USD',P==='USD'?'EUR':'USD'),P==='USD'?'EUR':'USD');
   $('h10').textContent=fmt(conv(g*10,'USD',P),P,P==='INR'?0:2)+' · '+fmt(conv(g*10,'USD',alt),alt,alt==='INR'?0:2);
+  { const di=dayInfo(P); $('hHL').textContent=di.hi?fmt(di.hi/OZ,P,P==='INR'?0:2)+' / '+fmt(di.lo/OZ,P,P==='INR'?0:2):'—'; }
   $('hSrc').textContent=S.spotSrc; $('hTime').textContent=S.spotTs.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
   const san=g*SAN;
   $('sanMain').textContent=fmt(conv(san,'USD',P),P,P==='INR'?0:2);
@@ -521,9 +529,9 @@ function dayRange(){
 }
 function renderReactor(dir){
   const el=$('reactor'); if(!el||S.theme!=='jarvis'||!S.spot) return;
-  const P=primary(), g=usdPerGram(), v=conv(g,'USD',P), ch=S.changePct, now=new Date();
+  const P=primary(), g=usdPerGram(), v=conv(g,'USD',P), di=dayInfo(P), ch=di.chg, now=new Date();
   const col=ch==null?'#7fe6ff':ch>=0?'var(--up)':'var(--down)';
-  const {lo,hi,f}=dayRange();
+  let {lo,hi,f}=dayRange(); if(di.hi){ lo=conv(di.lo,P,'USD'); hi=conv(di.hi,P,'USD'); f=hi>lo?(S.spot-lo)/(hi-lo):.5; }
   const segs=MARKETS.map((m,i)=>{ const a0=i*72+4, a1=a0+64, open=isOpen(m,now), [lx,ly]=polar(77,a0+32);
     return `<path d="${arc(90,a0,a1)}" stroke="${open?'#5fe3ff':'rgba(127,230,255,.18)'}" stroke-width="7" fill="none" ${open?'class="glow"':''}/>
       <text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" font-size="9" font-family="Rajdhani,Inter,sans-serif" font-weight="700" letter-spacing="1" fill="${open?'#bff3ff':'#4a6a7a'}">${m.id}</text>`; }).join('');

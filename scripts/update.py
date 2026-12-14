@@ -17,6 +17,10 @@ import http.cookiejar, json, os, sys, time, urllib.error, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import commerzbank
 from datetime import datetime, timezone, timedelta
+from zoneinfo import ZoneInfo
+
+BERLIN = ZoneInfo("Europe/Berlin")
+FIRST_LIVE_TS = 1797232318  # first gold-api snapshot (14 Dec 2026 07:11:58 UTC)
 
 DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
 UA = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
@@ -210,6 +214,39 @@ def backfill_intraday():
 
 
 # ---------------------------------------------------------------- build
+def in_ccy(r):
+    """per-ounce price of a row in each currency"""
+    xau, eu, inr, cny, gbp = r[1:6]
+    return {"USD": xau, "EUR": xau / eu, "INR": xau * inr, "GBP": xau / gbp, "CNY": xau * cny}
+
+
+def day_stats(ticks):
+    """Today's (Europe/Berlin calendar day) previous close, high and low per currency, from live spot rows only."""
+    start = int(datetime.now(BERLIN).replace(hour=0, minute=0, second=0, microsecond=0).timestamp())
+    spot = [r for r in ticks if r[6] == 1]
+    fut = [r for r in ticks if r[6] == 0]
+    today = [r for r in spot if r[0] >= start]
+    before = [r for r in spot if r[0] < start]
+    prev, basis = None, None
+    if before:
+        prev, basis = in_ccy(before[-1]), "spot"
+    else:
+        fb = [r for r in fut if r[0] < start]
+        if fb:
+            ratio = 1.0
+            if today:  # convert the futures close to spot terms using the futures/spot gap at first overlap
+                near = [r for r in fut if abs(r[0] - today[0][0]) <= 3600]
+                if near:
+                    n = min(near, key=lambda r: abs(r[0] - today[0][0]))
+                    ratio = today[0][1] / n[1]
+            prev, basis = {k: v * ratio for k, v in in_ccy(fb[-1]).items()}, "futures close, basis-adjusted"
+    rows = [in_ccy(r) for r in today]
+    hi = {k: max(x[k] for x in rows) for k in rows[0]} if rows else None
+    lo = {k: min(x[k] for x in rows) for k in rows[0]} if rows else None
+    rnd = lambda d: {k: round(v, 4) for k, v in d.items()} if d else None
+    return {"start": start, "prevClose": rnd(prev), "hi": rnd(hi), "lo": rnd(lo), "basis": basis, "n": len(today)}
+
+
 def thin(rows, step):
     """keep at most one row per `step` seconds (last one wins), always keep the final row"""
     out, bucket = [], None
@@ -243,14 +280,17 @@ def main():
             have = {r[0] // 86400 for r in daily}
             daily = sorted(daily + [r for r in bf if r[0] // 86400 not in have])
 
+    # mark live spot rows (7th field = 1); older rows without the flag are futures backfill
+    ticks = [r if len(r) > 6 else (r + [1] if (r[0] % 60 and r[0] >= FIRST_LIVE_TS) else r + [0]) for r in ticks]
+
     spot, spot_src = live_spot()
     fx = live_fx()
     latest = rd("latest.json", {})
     if spot and fx:
-        row = [NOW, round(spot, 2)] + [round(v, 5) for v in fx[:4]]
+        row = [NOW, round(spot, 2)] + [round(v, 5) for v in fx[:4]] + [1]
         ticks.append(row)
         day = NOW // 86400 * 86400
-        daily = [r for r in daily if r[0] // 86400 != NOW // 86400] + [[day] + row[1:]]
+        daily = [r for r in daily if r[0] // 86400 != NOW // 86400] + [[day] + row[1:6]]
         # previous close = last daily row before today
         prev = [r for r in daily if r[0] < day]
         latest = {"ts": NOW, "xau": row[1], "xauSource": spot_src, "eurusd": row[2], "usdinr": row[3],
@@ -258,14 +298,18 @@ def main():
                   "xauPrevClose": prev[-1][1] if prev else None}
     else:
         log("live quote unavailable; keeping previous latest.json")
+    latest["day"] = day_stats(ticks)
 
     ticks = [r for r in ticks if r[0] >= NOW - 35 * 86400]
     daily = sorted({r[0] // 86400: r for r in daily}.values(), key=lambda r: r[0])
 
     # 1D = last 24 h of ticks, but if markets are closed show the last 24 h that had data
     last_t = ticks[-1][0] if ticks else NOW
+    day_rows = [r for r in ticks if r[0] >= last_t - 86400]
+    if sum(r[6] for r in day_rows) >= 24:  # enough live spot snapshots: drop futures backfill
+        day_rows = [r for r in day_rows if r[6] == 1]
     ranges = {
-        "1D": block([r for r in ticks if r[0] >= last_t - 86400]),
+        "1D": block(day_rows),
         "1W": block(thin([r for r in ticks if r[0] >= last_t - 7 * 86400], 1800)),
         "1M": block(thin([r for r in ticks if r[0] >= last_t - 31 * 86400], 3600)),
         "1Y": block([r for r in daily if r[0] >= NOW - 366 * 86400]),
