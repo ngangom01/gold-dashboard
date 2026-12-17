@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data: blob:; connect-src 'self' https://api.gold-api.com https://api.coinbase.com https://open.er-api.com https://api.github.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0c0b09">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -12,17 +14,15 @@
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="Aurum">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<link rel="stylesheet" href="fonts/fonts.css">
+<script src="vendor/chart.umd.js" defer></script>
 <style>
 :root{
   --bg:#0c0b09; --surface:#14120e; --surface2:#1b1813; --line:rgba(var(--acc-rgb),.14); --line2:rgba(243,237,224,.07);
   --gold:#d4af37; --gold2:#f3dc8a; --gold3:#a8862a; --text:#f3ede0; --muted:#9b9283; --faint:#6b6458;
   --up:#6cc497; --down:#e5786f; --open:#6cc497;
   --serif:'Cormorant Garamond',Georgia,serif; --sans:'Inter',system-ui,-apple-system,Segoe UI,sans-serif; --num:'Manrope','Inter',system-ui,sans-serif;
-  --acc-rgb:212,175,55; --acc2-rgb:243,220,138; --on-acc:#1a1406; --tip:#1b1813;
+  --acc-rgb:212,175,55; --acc2-rgb:243,220,138; --on-acc:#1a1406; --tip:#1b1813; --grid:rgba(243,237,224,.05); --cross:rgba(243,237,224,.25); --track:rgba(243,237,224,.04);
   --r:18px;
 }
 *{box-sizing:border-box;margin:0;padding:0}
@@ -87,7 +87,7 @@ h2{font-family:var(--serif);font-weight:600;font-size:24px;letter-spacing:.02em}
 .tl-row{display:grid;grid-template-columns:110px 1fr 120px;align-items:center;gap:12px;padding:7px 0}
 .tl-name{font-size:13px;font-weight:500}
 .tl-name small{display:block;color:var(--muted);font-weight:400;font-size:11px}
-.bar{position:relative;height:14px;border-radius:7px;background:rgba(243,237,224,.04);overflow:hidden}
+.bar{position:relative;height:14px;border-radius:7px;background:var(--track);overflow:hidden}
 .bar i{position:absolute;top:0;bottom:0;background:linear-gradient(90deg,rgba(var(--acc-rgb),.55),rgba(var(--acc2-rgb),.75));border-radius:2px}
 .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--text);border-radius:2px;box-shadow:0 0 0 2px var(--bg)}
 .tl-axis{display:grid;grid-template-columns:110px 1fr 120px;gap:12px;font-size:10.5px;color:var(--faint);margin-top:4px}
@@ -328,6 +328,50 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
 .privacy{font-size:12px;color:var(--faint);margin-top:14px;line-height:1.5}
 @media (max-width:900px){ .pf-top{grid-template-columns:1fr} }
 @media (max-width:560px){ .pf-kv{grid-template-columns:1fr 1fr} .form .row2{grid-template-columns:1fr 1fr} }
+
+/* ================= v2: alerts, signals, a11y ================= */
+.refresh{background:none;border:1px solid var(--line);color:var(--muted);width:28px;height:28px;border-radius:50%;cursor:pointer;font-size:15px;line-height:1;margin-left:4px}
+.refresh:hover{color:var(--gold2);border-color:var(--gold)}
+.refresh.spin{animation:spin 1s linear infinite}
+.dot.stale{background:#e0a84a}
+.warnbox{border-color:rgba(224,168,74,.45);margin-bottom:16px;font-size:13.5px;line-height:1.5}
+.warn{color:#e0a84a}
+.pf-item .sub.warn{color:#e0a84a}
+.pf-item .sub.tax{color:var(--gold2);opacity:.85}
+.al-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line2)}
+.al-row .s{font-size:12px;color:var(--muted)}
+.al-row .iconbtn{width:32px;height:32px;font-size:12px}
+.al-form{display:grid;grid-template-columns:auto 1fr auto auto;gap:8px;margin-top:12px}
+.al-form input,.al-form select{background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px 10px;font:500 14px var(--sans);min-width:0}
+.sigbox{margin:-4px 0 18px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+.sig{display:grid;grid-template-columns:54px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--line2)}
+.sig:first-of-type{border-top:0}
+.sig-k{font-weight:600;color:var(--gold2)}
+.sig .s{font-size:12px;color:var(--muted);margin-top:2px}
+:focus-visible{outline:2px solid var(--gold2);outline-offset:2px}
+.panel h2:focus{outline:none}
+@media (prefers-reduced-motion:reduce){ *,*::before,*::after{animation:none!important;transition:none!important} }
+@media (max-width:560px){ .al-form{grid-template-columns:1fr 1fr} .al-form button{grid-column:span 2} .live{flex-wrap:nowrap} }
+
+/* scrolling tables on small screens */
+.tscroll{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 -4px;padding:0 4px}
+.pf-top>.card{min-width:0}
+@media (max-width:560px){ table.pf th,table.pf td{padding-left:8px} table.pf td .num{font-size:13px} }
+/* ================= LIGHT THEME ================= */
+body[data-theme=light]{
+  --bg:#f6f2ea; --surface:#ffffff; --surface2:#fffdf8; --line:rgba(160,120,30,.24); --line2:rgba(40,30,10,.08);
+  --gold:#b8901f; --gold2:#8a6810; --gold3:#d6bb68; --text:#1c1912; --muted:#665e50; --faint:#8f8574;
+  --up:#1b8550; --down:#c0392f; --acc-rgb:184,144,31; --acc2-rgb:138,104,16; --on-acc:#ffffff; --tip:#ffffff;
+  --mark-bg:#fffaf0; --mark-hi:#f0d27a; --grid:rgba(40,30,10,.07); --cross:rgba(40,30,10,.3); --track:rgba(40,30,10,.06);
+  background-color:#f6f2ea;
+  background-image:radial-gradient(1100px 480px at 85% -10%,rgba(212,175,55,.16),transparent 60%),radial-gradient(800px 400px at -10% 10%,rgba(212,175,55,.08),transparent 60%);
+}
+body[data-theme=light] .card{box-shadow:0 1px 2px rgba(40,30,10,.04),0 8px 24px rgba(40,30,10,.05)}
+body[data-theme=light] .seg{background:#fff}
+body[data-theme=light] .dot.on{background:var(--up)}
+body[data-theme=light] .warnbox{background:#fff8e8}
+body[data-theme=light] .drawer{background:rgba(40,30,10,.35)}
+body[data-theme=light] .brand-mark{filter:drop-shadow(0 2px 8px rgba(184,144,31,.25))}
 </style>
 </head>
 <body>
@@ -337,9 +381,9 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
       <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mark-hi)"/><stop offset=".5" stop-color="var(--gold2)"/><stop offset="1" stop-color="var(--gold3)"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="var(--mark-bg)"/><rect x="10" y="10" width="492" height="492" rx="103" fill="none" stroke="var(--gold)" stroke-opacity=".45" stroke-width="6"/><circle cx="256" cy="262" r="186" fill="none" stroke="url(#bmG)" stroke-width="9"/><g fill="url(#bmG)"><path transform="translate(115.81 334.99)" d="M40.355999999999995 -54.044 43.896 -60.651999999999994H111.86399999999999L113.51599999999999 -54.044ZM169.212 -2.832Q170.392 -2.832 170.392 -1.416Q170.392 0.0 169.212 0.0Q162.132 0.0 154.462 -0.472Q146.792 -0.944 139.712 -0.944Q131.688 -0.944 125.78799999999998 -0.472Q119.88799999999999 0.0 112.57199999999999 0.0Q111.628 0.0 111.628 -1.416Q111.628 -2.832 112.57199999999999 -2.832Q122.24799999999999 -2.832 123.78199999999998 -6.725999999999999Q125.31599999999999 -10.62 119.416 -22.183999999999997L71.508 -116.82L83.072 -137.11599999999999L36.108 -33.512Q29.735999999999997 -19.352 35.872 -11.092Q42.007999999999996 -2.832 55.224 -2.832Q56.403999999999996 -2.832 56.403999999999996 -1.416Q56.403999999999996 0.0 55.224 0.0Q48.144 0.0 42.244 -0.472Q36.344 -0.944 27.375999999999998 -0.944Q18.172 -0.944 12.626000000000001 -0.472Q7.08 0.0 -0.944 0.0Q-1.888 0.0 -1.888 -1.416Q-1.888 -2.832 -0.944 -2.832Q5.428 -2.832 10.03 -5.545999999999999Q14.632 -8.26 19.233999999999998 -15.457999999999998Q23.836 -22.656 29.735999999999997 -35.872L80.948 -148.444Q81.184 -149.152 83.072 -149.26999999999998Q84.96 -149.388 85.196 -148.444L144.196 -32.332Q149.85999999999999 -21.24 153.99 -14.75Q158.12 -8.26 161.778 -5.545999999999999Q165.43599999999998 -2.832 169.212 -2.832Z M208.288 2.832Q195.308 2.832 187.874 -5.427999999999999Q180.44 -13.687999999999999 180.44 -26.668V-61.36Q180.44 -69.148 178.67000000000002 -72.924Q176.9 -76.7 173.124 -76.7Q170.528 -76.7 167.224 -75.048Q166.28 -74.812 165.69 -76.228Q165.1 -77.64399999999999 165.808 -77.88L197.432 -92.984Q198.14 -93.22 198.612 -93.22Q199.792 -93.22 201.09 -92.15799999999999Q202.388 -91.09599999999999 202.388 -90.152V-37.995999999999995Q202.388 -25.252 207.226 -18.88Q212.064 -12.508 221.976 -12.508Q228.82 -12.508 235.664 -16.402Q242.50799999999998 -20.296 246.51999999999998 -26.195999999999998L247.93599999999998 -23.363999999999997Q239.91199999999998 -11.799999999999999 230.0 -4.484Q220.088 2.832 208.288 2.832ZM263.984 -90.152V-27.375999999999998Q263.984 -19.352 265.51800000000003 -16.048000000000002Q267.052 -12.744 270.592 -12.744Q272.244 -12.744 274.722 -13.452Q277.2 -14.16 280.268 -15.34Q281.212 -15.812 281.91999999999996 -14.514Q282.628 -13.216 281.91999999999996 -12.744L249.35199999999998 3.0679999999999996Q248.88 3.304 248.172 3.304Q245.812 3.304 243.924 -2.595999999999999Q242.036 -8.495999999999999 242.036 -19.352V-61.36Q242.036 -69.148 240.266 -72.924Q238.49599999999998 -76.7 234.72 -76.7Q232.124 -76.7 228.584 -75.048Q227.87599999999998 -74.812 227.286 -76.228Q226.696 -77.64399999999999 227.404 -77.88L259.028 -92.984Q259.5 -93.22 260.20799999999997 -93.22Q261.388 -93.22 262.686 -92.15799999999999Q263.984 -91.09599999999999 263.984 -90.152Z"/></g></svg>
       <div><h1>AURUM</h1><small>Live 24K gold · 999.9</small></div>
     </div>
-    <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>
+    <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt" aria-live="polite">Connecting…</span><button class="refresh" id="refreshBtn" aria-label="Refresh prices" title="Refresh prices">↻</button></div>
     <div class="hdr-tools">
-    <div class="seg" id="themeSeg" aria-label="Theme"><button data-t="gold" title="Gold theme">◆<span class="tl-lbl"> Gold</span></button><button data-t="jarvis" title="Jarvis theme">◎<span class="tl-lbl"> Jarvis</span></button></div>
+    <div class="seg" id="themeSeg" aria-label="Theme"><button data-t="gold" title="Gold theme">◆<span class="tl-lbl"> Gold</span></button><button data-t="jarvis" title="Jarvis theme">◎<span class="tl-lbl"> Jarvis</span></button><button data-t="light" title="Light theme">☀<span class="tl-lbl"> Light</span></button></div>
     <div class="seg" id="ccySeg" role="tablist" aria-label="Show prices in" title="Show prices in">
       <button data-c="LOCAL">Local</button><button data-c="INR">₹ INR</button><button data-c="EUR">€ EUR</button><button data-c="USD">$ USD</button>
     </div>
@@ -399,6 +443,8 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
   <!-- SESSIONS -->
   <div class="section-h"><h2>Trading sessions</h2><p id="tlNote">Today in your time zone</p></div>
   <section class="card tl" id="timeline"></section>
+    <div class="section-h"><h2>Price alerts</h2><p>Per gram of 24K spot</p></div>
+  <section class="card" id="alerts"></section>
   </div>
 
   <div class="page" data-page="markets">
@@ -449,7 +495,7 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="drawer" id="pfDrawer"><div class="panel">
+<div class="drawer" id="pfDrawer" role="dialog" aria-modal="true" aria-labelledby="pfFormTitle"><div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2 id="pfFormTitle">Add gold</h2><button class="iconbtn" id="pfClose" aria-label="Close">✕</button></div>
   <form class="form" id="pfForm" autocomplete="off">
     <label>Description<input name="name" placeholder="e.g. 10 g Heraeus bar, wedding necklace" maxlength="80" required></label>
@@ -468,729 +514,38 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
     </div>
     <label>Price paid (total)<div class="inline"><input name="price" type="text" inputmode="decimal" autocomplete="off" pattern="[0-9.,\s]*" placeholder="1.620,50" required><select name="pccy" style="width:auto"><option value="EUR">EUR</option><option value="INR">INR</option></select></div><span class="hint" id="pfPHint"></span></label>
     <label>Note (optional)<input name="note" maxlength="120" placeholder="Dealer, invoice no., hallmark…"></label>
-    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="pfDelete" hidden>Delete</button></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save</button><button class="btn ghost" type="button" id="pfSell" hidden>Record a sale</button><button class="btn ghost" type="button" id="pfDelete" hidden>Delete</button></div>
   </form>
 </div></div>
 
-<div class="drawer" id="syncDrawer"><div class="panel">
-  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Sync between devices</h2><button class="iconbtn" id="syncClose" aria-label="Close">✕</button></div>
+<div class="drawer" id="syncDrawer" role="dialog" aria-modal="true" aria-label="Passcode and sync"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h2>Passcode &amp; sync</h2><button class="iconbtn" id="syncClose" aria-label="Close">✕</button></div>
   <div id="syncBody"></div>
 </div></div>
 
+<div class="drawer" id="saleDrawer" role="dialog" aria-modal="true" aria-labelledby="saleTitle"><div class="panel">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2 id="saleTitle">Record a sale</h2><button class="iconbtn" id="saleClose" aria-label="Close">✕</button></div>
+  <form class="form" id="saleForm" autocomplete="off">
+    <div class="row2">
+      <label>Sale date<input name="date" type="date" required></label>
+      <label id="saleQtyLbl"><span id="saleQtyTxt">Pieces sold</span><input name="qty" type="text" inputmode="decimal" autocomplete="off"></label>
+    </div>
+    <label>Amount received (total, after fees)<div class="inline"><input name="price" type="text" inputmode="decimal" autocomplete="off" placeholder="1.750,00" required><select name="pccy" style="width:auto"><option value="EUR">EUR</option><option value="INR">INR</option></select></div></label>
+    <p class="hint" id="saleHintTxt" style="font-size:13px"></p>
+    <label>Note (optional)<input name="note" maxlength="120" placeholder="Buyer, invoice no.…"></label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:6px"><button class="btn" type="submit">Save sale</button><button class="btn ghost" type="button" id="saleDelete" hidden>Delete sale</button></div>
+  </form>
+</div></div>
+
 <!-- SETTINGS -->
-<div class="drawer" id="drawer"><div class="panel">
+<div class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Settings"><div class="panel">
   <div style="display:flex;justify-content:space-between;align-items:center"><h2>Pricing assumptions</h2><button class="iconbtn" id="closeSet" aria-label="Close">✕</button></div>
   <p style="color:var(--muted);font-size:12.5px">All values are percentages. Saved on this device.</p>
   <div id="setBody"></div>
   <div style="display:flex;gap:10px;margin-top:20px"><button class="btn" id="saveSet">Save</button><button class="btn ghost" id="resetSet">Reset defaults</button></div>
 </div></div>
 
-<script>
-'use strict';
-const OZ = 31.1034768, SAN = 2.915953;
-
-/* ---------- market definitions ---------- */
-const MARKETS = [
-  { id:'SHA', city:'Shanghai', venue:'Shanghai Gold Exchange · Au99.99', ccy:'CNY', tz:'Asia/Shanghai',
-    sessions:[{d:[1,2,3,4,5],s:'09:00',e:'15:30'},{d:[1,2,3,4,5],s:'20:00',e:'02:30'}], hoursTxt:'09:00–15:30 · 20:00–02:30 CST',
-    def:{localPrem:0.5, duty:0, vat:0, premSmall:4, prem10:2.5, prem20:2, sellDisc:1}},
-  { id:'BOM', city:'Mumbai', venue:'MCX / IBJA · 999 fine', ccy:'INR', tz:'Asia/Kolkata',
-    sessions:[{d:[1,2,3,4,5],s:'09:00',e:'23:30'}], hoursTxt:'09:00–23:30 IST',
-    def:{localPrem:0, duty:15, vat:3, premSmall:2, prem10:1, prem20:0.8, sellDisc:2}},
-  { id:'FRA', city:'Frankfurt', venue:'Börse Frankfurt · Xetra-Gold', ccy:'EUR', tz:'Europe/Berlin',
-    sessions:[{d:[1,2,3,4,5],s:'08:00',e:'22:00'}], hoursTxt:'08:00–22:00 CET',
-    def:{localPrem:0, duty:0, vat:0, premSmall:8, prem10:4.5, prem20:3.5, sellDisc:1.5}},
-  { id:'LON', city:'London', venue:'LBMA OTC · fixes 10:30 & 15:00', ccy:'GBP', tz:'Europe/London',
-    sessions:[{d:[1,2,3,4,5],s:'08:00',e:'17:00'}], hoursTxt:'08:00–17:00 GMT',
-    def:{localPrem:0, duty:0, vat:0, premSmall:8, prem10:5, prem20:4, sellDisc:1.5}},
-  { id:'NYC', city:'New York', venue:'COMEX (CME Globex)', ccy:'USD', tz:'America/New_York',
-    sessions:[{d:[0,1,2,3,4],s:'18:00',e:'17:00'}], hoursTxt:'Sun–Fri 18:00–17:00 ET',
-    def:{localPrem:0, duty:0, vat:0, premSmall:8, prem10:5, prem20:4, sellDisc:1}},
-];
-const FIELDS = [['localPrem','Local premium'],['duty','Import duty'],['vat','VAT / GST on buy'],['premSmall','Dealer prem. San'],['prem10','Dealer prem. 10 g'],['prem20','Dealer prem. 20 g'],['sellDisc','Buy-back discount']];
-const PRODUCTS = [['1 San','2.916 g',SAN],['10 g bar','',10],['20 g bar','',20]];
-
-/* ---------- state ---------- */
-const S = {
-  spot:null, spotSrc:'', spotTs:null, prevSpot:null,
-  fx:{EUR:null, INR:null, CNY:null, GBP:null, USD:1}, fxSrc:'',
-  changePct:null, latest:null, hist:null,
-  ccy: load('ccy','LOCAL'), range: load('range','1D'), chartCcy: load('chartCcy','EUR'), chartUnit: +load('chartUnit','1'), theme: load('theme','gold'),
-  cfg: Object.assign({}, ...MARKETS.map(m=>({[m.id]:Object.assign({},m.def,(load('cfg',{})||{})[m.id]||{})}))),
-  errors:{},
-};
-function load(k,d){try{const v=localStorage.getItem('aurum.'+k);return v==null?d:JSON.parse(v)}catch(e){return d}}
-function save(k,v){try{localStorage.setItem('aurum.'+k,JSON.stringify(v))}catch(e){}}
-if(![1,10,2.915953].includes(S.chartUnit)){ S.chartUnit=S.chartUnit<5&&S.chartUnit>1?2.915953:1; save('chartUnit',S.chartUnit); }
-const primary=()=>S.ccy==='LOCAL'?'EUR':S.ccy;
-const dpOf=(v,c)=>c==='INR'&&Math.abs(v)>=1000?0:2;
-
-/* ---------- formatting ---------- */
-const SYM={USD:'$',EUR:'€',INR:'₹',CNY:'¥',GBP:'£'};
-const fmtCache={};
-function fmt(v,ccy,dp){
-  if(v==null||!isFinite(v)) return '—';
-  if(dp==null) dp = Math.abs(v)>=100000?0:2;
-  const key=ccy+dp;
-  if(!fmtCache[key]) fmtCache[key]=new Intl.NumberFormat(ccy==='INR'?'en-IN':ccy==='USD'?'en-US':'en-GB',{style:'currency',currency:ccy,minimumFractionDigits:dp,maximumFractionDigits:dp});
-  return fmtCache[key].format(v).replace('CN¥','¥');
-}
-const pct=(v,dp=2)=>(v>0?'+':'')+v.toFixed(dp)+'%';
-const $=id=>document.getElementById(id);
-
-/* ---------- conversion ---------- */
-const rate = c => c==='USD'?1:S.fx[c];             // units of c per 1 USD
-const conv = (amount, from, to) => (rate(from)&&rate(to)) ? amount/rate(from)*rate(to) : null;
-const usdPerGram = () => S.spot ? S.spot/OZ : null;
-
-function marketPrices(m){
-  const c=S.cfg[m.id], fx=rate(m.ccy), g=usdPerGram();
-  if(!fx||!g) return null;
-  const ref = g*fx*(1+c.localPrem/100)*(1+c.duty/100);
-  const prem = w => w<=5?c.premSmall:(w<=10?c.prem10:c.prem20);
-  return { ref, rows: PRODUCTS.map(([n,sub,w])=>({n,sub,w,
-      buy: ref*w*(1+prem(w)/100)*(1+c.vat/100),
-      sell: ref*w*(1-c.sellDisc/100)})) };
-}
-
-/* ---------- market hours ---------- */
-const dtfCache={};
-function parts(tz,date){
-  if(!dtfCache[tz]) dtfCache[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-  const p={}; for(const x of dtfCache[tz].formatToParts(date)) p[x.type]=x.value;
-  return { wd:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(p.weekday), min:(+p.hour%24)*60+(+p.minute), hm:`${p.hour}:${p.minute}` };
-}
-const toMin = s => { const [h,m]=s.split(':').map(Number); return h*60+m; };
-function isOpen(m,date){
-  const {wd,min}=parts(m.tz,date);
-  return m.sessions.some(se=>{
-    const s=toMin(se.s), e=toMin(se.e);
-    if(e>s) return se.d.includes(wd) && min>=s && min<e;
-    return (se.d.includes(wd) && min>=s) || (se.d.includes((wd+6)%7) && min<e);
-  });
-}
-function nextChange(m,now){
-  const open=isOpen(m,now); let t=new Date(Math.ceil(now.getTime()/300000)*300000);
-  for(let i=0;i<4*288;i++,t=new Date(t.getTime()+300000)) if(isOpen(m,t)!==open) return t;
-  return null;
-}
-function dur(ms){const m=Math.round(ms/60000);if(m<60)return m+'m';const h=Math.floor(m/60);if(h<48)return h+'h '+String(m%60).padStart(2,'0')+'m';return Math.floor(h/24)+'d '+(h%24)+'h'}
-
-/* ---------- data fetching ---------- */
-async function getJSON(url,ms=9000){
-  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),ms);
-  try{ const r=await fetch(url,{signal:ctl.signal,cache:'no-store'}); if(!r.ok) throw new Error('HTTP '+r.status); return await r.json(); }
-  finally{ clearTimeout(t); }
-}
-async function fetchSpot(){
-  const tries=[
-    ['gold-api.com', async()=>{const j=await getJSON('https://api.gold-api.com/price/XAU'); return +j.price;}],
-    ['Coinbase', async()=>{const j=await getJSON('https://api.coinbase.com/v2/exchange-rates?currency=XAU'); return +j.data.rates.USD;}],
-    ['site feed', async()=>{const j=await getJSON('data/latest.json?t='+Date.now()); S.latest=j; return +j.xau;}],
-  ];
-  for(const [src,fn] of tries){
-    try{ const v=await fn(); if(v>100){ S.prevSpot=S.spot; S.spot=v; S.spotSrc=src; S.spotTs=new Date(); delete S.errors.spot; return true; } }
-    catch(e){ S.errors['spot:'+src]=e.message; }
-  }
-  S.errors.spot='All gold price sources failed'; return false;
-}
-async function fetchFX(){
-  try{
-    const j=await getJSON('https://api.coinbase.com/v2/exchange-rates?currency=USD'); const r=j.data.rates;
-    ['EUR','INR','CNY','GBP'].forEach(c=>S.fx[c]=+r[c]); S.fxSrc='Coinbase'; delete S.errors.fx; return;
-  }catch(e){ S.errors['fx:coinbase']=e.message; }
-  try{
-    const j=S.latest||await getJSON('data/latest.json?t='+Date.now());
-    if(j.eurusd){ S.fx.EUR=1/j.eurusd; S.fx.INR=j.usdinr; S.fx.CNY=j.usdcny; S.fx.GBP=1/j.gbpusd; S.fxSrc='Yahoo (15 min)'; return; }
-  }catch(e){ S.errors['fx:site']=e.message; }
-  try{
-    const j=await getJSON('https://open.er-api.com/v6/latest/USD');
-    ['EUR','INR','CNY','GBP'].forEach(c=>S.fx[c]=+j.rates[c]); S.fxSrc='open.er-api (daily)';
-  }catch(e){ S.errors.fx='All FX sources failed'; }
-}
-async function fetchLatest(){
-  try{ S.latest=await getJSON('data/latest.json?t='+Date.now());
-    const cur=S.latest.xauFut||S.latest.xau; if(cur&&S.latest.xauPrevClose) S.changePct=(cur/S.latest.xauPrevClose-1)*100;
-  }catch(e){ S.errors.latest='Site feed not available yet'; }
-}
-async function fetchCB(){
-  try{ S.cb=await getJSON('data/commerzbank.json?t='+Date.now()); }catch(e){ S.cb=null; }
-  renderCB();
-}
-async function fetchHistory(){
-  try{ S.hist=await getJSON('data/history.json?t='+Date.now(),15000); delete S.errors.hist;
-    if(S.changePct==null){ const d=S.hist.ranges['1D']; if(d&&d.xau.length>1) S.changePct=(d.xau.at(-1)/d.xau[0]-1)*100; }
-  }catch(e){ S.errors.hist='History not available yet: '+e.message; }
-  drawChart(); renderReactor(0); renderPortfolio();
-}
-
-/* ---------- render: hero / fx ---------- */
-function setFlash(el,dir){ if(!dir) return; el.classList.remove('flash-up','flash-down'); void el.offsetWidth; el.classList.add(dir>0?'flash-up':'flash-down'); }
-function dayInfo(c){ // today's change, high, low per ounce in currency c, using spot only
-  const d=S.latest&&S.latest.day, cur=S.spot?conv(S.spot,'USD',c):null;
-  if(!d||!d.prevClose||cur==null) return {chg:S.changePct, hi:null, lo:null};
-  const hi=Math.max(cur, d.hi?d.hi[c]:cur), lo=Math.min(cur, d.lo?d.lo[c]:cur);
-  return {chg:(cur/d.prevClose[c]-1)*100, abs:cur-d.prevClose[c], hi, lo};
-}
-function chgHTML(el,c){
-  const p=dayInfo(c).chg;
-  if(p==null){ el.textContent=''; return; } el.className='chg num '+(p>0.005?'up':p<-0.005?'down':'flat');
-  el.textContent=(p>0?'▲ ':p<0?'▼ ':'')+pct(p)+' today';
-}
-function renderHero(){
-  const g=usdPerGram(); if(!g) return;
-  const P=primary(), dir=S.prevSpot?Math.sign(S.spot-S.prevSpot):0;
-  document.querySelectorAll('.trio .cur').forEach(el=>{ const on=el.dataset.c===P; el.classList.toggle('primary',on); el.style.order=on?-1:0; });
-  [['USD','hUSD','hChgUSD'],['EUR','hEUR','hChgEUR'],['INR','hINR','hChgINR']].forEach(([c,v,ch])=>{
-    const val=conv(g,'USD',c); $(v).textContent=fmt(val,c); setFlash($(v).parentElement,dir); chgHTML($(ch),c);
-  });
-  const alt=P==='EUR'?'INR':'EUR';
-  $('hOz').textContent=fmt(conv(S.spot,'USD',P),P,P==='INR'?0:2)+' · '+fmt(conv(S.spot,'USD',P==='USD'?'EUR':'USD'),P==='USD'?'EUR':'USD');
-  $('h10').textContent=fmt(conv(g*10,'USD',P),P,P==='INR'?0:2)+' · '+fmt(conv(g*10,'USD',alt),alt,alt==='INR'?0:2);
-  { const di=dayInfo(P); $('hHL').textContent=di.hi?fmt(di.hi/OZ,P,P==='INR'?0:2)+' / '+fmt(di.lo/OZ,P,P==='INR'?0:2):'—'; }
-  $('hSrc').textContent=S.spotSrc; $('hTime').textContent=S.spotTs.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit',second:'2-digit'});
-  const san=g*SAN;
-  $('sanMain').textContent=fmt(conv(san,'USD',P),P,P==='INR'?0:2);
-  $('sanUSD').textContent=fmt(san,'USD'); $('sanEUR').textContent=fmt(conv(san,'USD','EUR'),'EUR'); $('sanINR').textContent=fmt(conv(san,'USD','INR'),'INR');
-  renderCalc(); renderReactor(dir);
-}
-/* ---------- JARVIS reactor ---------- */
-function polar(r,deg){ const a=(deg-90)*Math.PI/180; return [130+r*Math.cos(a),130+r*Math.sin(a)]; }
-function arc(r,a0,a1){ const [x0,y0]=polar(r,a0),[x1,y1]=polar(r,a1); return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${a1-a0>180?1:0} 1 ${x1.toFixed(2)} ${y1.toFixed(2)}`; }
-function dayRange(){
-  const d=S.hist&&S.hist.ranges&&S.hist.ranges['1D']; let lo=S.spot, hi=S.spot;
-  if(d&&d.xau.length){ lo=Math.min(lo,...d.xau); hi=Math.max(hi,...d.xau); }
-  return {lo,hi,f:hi>lo?(S.spot-lo)/(hi-lo):.5};
-}
-function renderReactor(dir){
-  const el=$('reactor'); if(!el||S.theme!=='jarvis'||!S.spot) return;
-  const P=primary(), g=usdPerGram(), v=conv(g,'USD',P), di=dayInfo(P), ch=di.chg, now=new Date();
-  const col=ch==null?'#7fe6ff':ch>=0?'var(--up)':'var(--down)';
-  let {lo,hi,f}=dayRange(); if(di.hi){ lo=conv(di.lo,P,'USD'); hi=conv(di.hi,P,'USD'); f=hi>lo?(S.spot-lo)/(hi-lo):.5; }
-  const segs=MARKETS.map((m,i)=>{ const a0=i*72+4, a1=a0+64, open=isOpen(m,now), [lx,ly]=polar(77,a0+32);
-    return `<path d="${arc(90,a0,a1)}" stroke="${open?'#5fe3ff':'rgba(127,230,255,.18)'}" stroke-width="7" fill="none" ${open?'class="glow"':''}/>
-      <text x="${lx.toFixed(1)}" y="${(ly+3).toFixed(1)}" text-anchor="middle" font-size="9" font-family="Rajdhani,Inter,sans-serif" font-weight="700" letter-spacing="1" fill="${open?'#bff3ff':'#4a6a7a'}">${m.id}</text>`; }).join('');
-  const gEnd=135+270*Math.max(0.001,Math.min(1,f)), [mx,my]=polar(62,gEnd);
-  const ticks=Array.from({length:72},(_,i)=>{const [x0,y0]=polar(118,i*5),[x1,y1]=polar(i%6?114:110,i*5);return `<line x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"/>`}).join('');
-  el.innerHTML=`<svg viewBox="0 0 260 260" role="img" aria-label="Live gold price ${fmt(v,P)} per gram">
-    <circle cx="130" cy="130" r="124" fill="none" stroke="rgba(127,230,255,.25)" stroke-width="1"/>
-    <g class="spin" stroke="rgba(127,230,255,.55)" stroke-width="1">${ticks}</g>
-    <g class="spin2"><circle cx="130" cy="130" r="103" fill="none" stroke="#1fc4ef" stroke-width="2" stroke-dasharray="46 10 6 10" class="glow" opacity=".85"/></g>
-    ${segs}
-    <path d="${arc(62,135,405)}" stroke="rgba(127,230,255,.14)" stroke-width="5" fill="none" stroke-linecap="round"/>
-    <path d="${arc(62,135,gEnd)}" stroke="${col}" stroke-width="5" fill="none" stroke-linecap="round" style="filter:drop-shadow(0 0 5px ${ch!=null&&ch<0?'rgba(229,120,111,.9)':'rgba(108,196,151,.9)'})"/>
-    <circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="4.5" fill="#e9fbff" class="glow"/>
-    <g class="spin3"><path d="${arc(52,0,50)}" stroke="#7fe6ff" stroke-width="1.5" fill="none" opacity=".7"/><path d="${arc(52,180,230)}" stroke="#7fe6ff" stroke-width="1.5" fill="none" opacity=".7"/></g>
-    <circle class="pulse" cx="130" cy="130" r="48" fill="none" stroke="#1fc4ef" stroke-width="1.5"/>
-    ${dir?`<circle class="ping" cx="130" cy="130" r="54" fill="none" stroke="${dir>0?'var(--up)':'var(--down)'}" stroke-width="3"/>`:''}
-    <text x="130" y="110" text-anchor="middle" font-size="9" font-family="Rajdhani,Inter,sans-serif" letter-spacing="3" fill="#79a2b4">24K · PER GRAM</text>
-    <text x="130" y="138" text-anchor="middle" font-size="${P==='INR'?24:28}" font-family="Rajdhani,Inter,sans-serif" font-weight="700" fill="#e9fbff" style="filter:drop-shadow(0 0 8px rgba(31,196,239,.8))">${fmt(v,P)}</text>
-    <text x="130" y="158" text-anchor="middle" font-size="12" font-family="Rajdhani,Inter,sans-serif" font-weight="700" fill="${col}">${ch==null?'':(ch>=0?'▲ ':'▼ ')+pct(ch)}</text>
-    <text x="130" y="184" text-anchor="middle" font-size="8" font-family="Rajdhani,Inter,sans-serif" letter-spacing="1.5" fill="#79a2b4">L ${fmt(conv(lo/OZ,'USD',P),P,0)} · H ${fmt(conv(hi/OZ,'USD',P),P,0)}</text>
-  </svg>`;
-}
-function renderCalc(){
-  const g=usdPerGram(); if(!g) return;
-  const grams=(num($('calcQty').value)||0)*(+$('calcUnit').value);
-  const usd=grams*g, P=primary(), order=[P,...['INR','EUR','USD'].filter(c=>c!==P)];
-  $('calcOut').textContent=order.map(c=>fmt(conv(usd,'USD',c),c,c==='INR'?0:2)).join(' · ');
-}
-function renderFX(){
-  const f=S.fx; if(!f.EUR) return;
-  const items=[['EUR/USD',1/f.EUR,4],['USD/INR',f.INR,2],['EUR/INR',f.INR/f.EUR,2],['USD/CNY',f.CNY,4],['GBP/USD',1/f.GBP,4],['EUR/GBP',f.GBP/f.EUR,4]];
-  $('fxStrip').innerHTML=items.map(([p,v,d])=>`<div class="card"><div class="pair">${p}</div><div class="rate num">${v.toFixed(d)}</div></div>`).join('');
-}
-
-/* ---------- render: sessions timeline ---------- */
-function renderTimeline(){
-  const now=new Date(); const start=new Date(now); start.setHours(0,0,0,0);
-  const SL=96, step=86400000/SL;
-  const nowPos=(now-start)/864000;
-  let html='';
-  for(const m of MARKETS){
-    let segs='', runStart=null;
-    for(let i=0;i<=SL;i++){
-      const o = i<SL && isOpen(m,new Date(start.getTime()+i*step+60000));
-      if(o&&runStart==null) runStart=i;
-      if(!o&&runStart!=null){ segs+=`<i style="left:${runStart/SL*100}%;width:${(i-runStart)/SL*100}%"></i>`; runStart=null; }
-    }
-    const open=isOpen(m,now), nc=nextChange(m,now);
-    html+=`<div class="tl-row"><div class="tl-name">${m.city}<small>${parts(m.tz,now).hm} local</small></div>
-      <div class="bar">${segs}<span class="now" style="left:${nowPos}%"></span></div>
-      <div class="tl-st"><span class="badge ${open?'open':'closed'}">${open?'Open':'Closed'}</span><br>${nc?(open?'closes in ':'opens in ')+dur(nc-now):''}</div></div>`;
-  }
-  html+=`<div class="tl-axis"><div></div><div><span>00:00</span><span>06:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div><div></div></div>`;
-  $('timeline').innerHTML=html;
-  $('tlNote').textContent='Today in your time zone ('+Intl.DateTimeFormat().resolvedOptions().timeZone+')';
-}
-const anyOpen=()=>MARKETS.some(m=>isOpen(m,new Date()));
-
-/* ---------- render: markets ---------- */
-function dispCcy(m){ return S.ccy==='LOCAL'?m.ccy:S.ccy; }
-function second(m,v){ // secondary line: euro equivalent (or local if showing EUR)
-  const d=dispCcy(m);
-  if(d!=='EUR') return '≈ '+fmt(conv(v,m.ccy,'EUR'),'EUR');
-  return m.ccy!=='EUR' ? fmt(v,m.ccy) : '≈ '+fmt(conv(v,'EUR','INR'),'INR',0);
-}
-function renderMarkets(){
-  const now=new Date();
-  $('markets').innerHTML=MARKETS.map(m=>{
-    const p=marketPrices(m); const d=dispCcy(m); const open=isOpen(m,now); const nc=nextChange(m,now);
-    if(!p) return `<div class="card"><h3>${m.city}</h3><p class="note">Waiting for prices…</p></div>`;
-    const c=S.cfg[m.id];
-    const rows=p.rows.map(r=>`<tr><td><div class="m">${r.n}</div><div class="s">${r.sub||r.w+' g'}</div></td>
-      <td><div class="m num">${fmt(conv(r.buy,m.ccy,d),d)}</div><div class="s num">${second(m,r.buy)}</div></td>
-      <td><div class="m num">${fmt(conv(r.sell,m.ccy,d),d)}</div><div class="s num">${second(m,r.sell)}</div></td></tr>`).join('');
-    const spread=(p.rows[1].buy/p.rows[1].sell-1)*100;
-    const taxes=[c.duty?`duty ${c.duty}%`:'',c.vat?`${m.id==='BOM'?'GST':'VAT'} ${c.vat}%`:'',c.localPrem?`local prem. ${c.localPrem}%`:''].filter(Boolean).join(' · ')||'VAT-free investment gold';
-    return `<article class="card" id="mk-${m.id}">
-      <div class="mk-head"><div><h3>${m.city}</h3><div class="meta">${m.venue}</div><div class="meta">${parts(m.tz,now).hm} local · ${m.hoursTxt}</div></div>
-        <span class="badge ${open?'open':'closed'}">${open?'Open':'Closed'}</span></div>
-      <div class="mk-ref"><span class="v num">${fmt(conv(p.ref,m.ccy,d),d)}</span><span class="u">/ g reference</span>
-        <span class="eq num">${second(m,p.ref)} · ${taxes}</span></div>
-      <table class="px"><thead><tr><th>Product</th><th>Buy</th><th>Sell</th></tr></thead><tbody>${rows}</tbody></table>
-      <div class="mk-foot"><span>10 g buy/sell spread ${spread.toFixed(1)}%</span><span>${nc?(open?'Closes in ':'Opens in ')+dur(nc-now):''}</span></div>
-    </article>`;
-  }).join('');
-}
-function renderCompare(){
-  const rows=MARKETS.map(m=>{const p=marketPrices(m); return p&&{m, eur:conv(p.rows[1].buy,m.ccy,'EUR'), inr:conv(p.rows[1].buy,m.ccy,'INR')};}).filter(Boolean);
-  if(!rows.length) return;
-  rows.sort((a,b)=>a.eur-b.eur);
-  const P=primary(), alt=P==='EUR'?'INR':'EUR';
-  const max=rows.at(-1).eur, min=rows[0].eur, floor=min*0.9;
-  $('cmpNote').textContent='Buy price in '+P+(P!=='EUR'?', with euro equivalent':', with rupee equivalent');
-  $('compare').innerHTML=rows.map((r,i)=>{ const pv=conv(r.eur,'EUR',P), av=conv(r.eur,'EUR',alt);
-    return `<div class="cmp-row ${i===0?'best':''}"><div>${r.m.city}${i===0?'<span class="tag">Best</span>':''}</div>
-    <div><div class="cmp-bar" style="width:${Math.max(4,(r.eur-floor)/(max-floor)*100)}%"></div></div>
-    <div class="cmp-v num">${fmt(pv,P,P==='INR'?0:2)}<small>${i===0?'lowest · ':'+'+((r.eur/min-1)*100).toFixed(1)+'% · '}${fmt(av,alt,alt==='INR'?0:2)}</small></div></div>`; }).join('');
-}
-
-/* ---------- commerzbank ---------- */
-const CB_ORDER=['1 g','5 g','10 g','20 g','1 oz','50 g','100 g','250 g','500 g','1000 g'];
-const CB_W={'1 g':1,'5 g':5,'10 g':10,'20 g':20,'1 oz':OZ,'50 g':50,'100 g':100,'250 g':250,'500 g':500,'1000 g':1000};
-function cbPrem(e,k){ const b=e.bars[k]; if(!b||!e.spotEurG) return null; const v=e.spotEurG*CB_W[k]; return {buy:(b[1]/v-1)*100, sell:(b[0]/v-1)*100}; }
-function cbAverages(list){
-  const keys=['10 g','20 g','1 g','5 g'], avg={};
-  for(const k of keys){ const ps=list.map(e=>cbPrem(e,k)).filter(Boolean); if(ps.length) avg[k]={buy:ps.reduce((a,p)=>a+p.buy,0)/ps.length, sell:ps.reduce((a,p)=>a+p.sell,0)/ps.length, n:ps.length}; }
-  return avg;
-}
-function renderCB(){
-  const el=$('cb'); const list=(S.cb||[]).filter(e=>e.bars);
-  if(!list.length){ $('cbMeta').textContent='No Commerzbank list collected yet'; return; }
-  const e=list.at(-1), c=S.cfg.FRA, sp=e.spotEurG;
-  const when=new Date(e.stand).toLocaleString([], {weekday:'short',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('cbMeta').textContent=`${list.length} list${list.length>1?'s':''} collected · latest ${when}`;
-  const fp=w=>w<=5?c.premSmall:(w<=10?c.prem10:c.prem20);
-  let rows='';
-  for(const k of CB_ORDER){ const b=e.bars[k]; if(!b) continue; const p=cbPrem(e,k), w=CB_W[k];
-    let model='';
-    if(sp&&(k==='10 g'||k==='20 g')){ const mb=sp*w*(1+fp(w)/100)*(1+c.vat/100), ms=sp*w*(1-c.sellDisc/100);
-      model=`<div class="s">Dashboard ${fmt(mb,'EUR')} (${pct((mb/b[1]-1)*100,1)}) / ${fmt(ms,'EUR')} (${pct((ms/b[0]-1)*100,1)})</div>`; }
-    rows+=`<tr><td>${k==='1000 g'?'1 kg':k}</td><td class="num">${fmt(b[1],'EUR')}${model}</td><td class="num">${fmt(b[0],'EUR')}</td>
-      <td class="num">${p?`<div>${pct(p.buy,1)}</div><div class="s">${pct(p.sell,1)}</div>`:'—'}</td></tr>`; }
-  const recent=list.slice(-14).reverse(); const avg=cbAverages(list.slice(-14));
-  const cell=(e,k)=>{const p=cbPrem(e,k); return p?`<div>${pct(p.buy,1)}</div><div class="s">${pct(p.sell,1)}</div>`:'—';};
-  const pat=recent.map(x=>`<tr><td>${new Date(x.stand).toLocaleDateString([], {weekday:'short',day:'numeric',month:'short'})}<div class="s">${x.spotEurG?fmt(x.spotEurG,'EUR')+'/g spot':''}</div></td><td class="num">${cell(x,'10 g')}</td><td class="num">${cell(x,'20 g')}</td><td class="num">${cell(x,'1 g')}</td></tr>`).join('');
-  const a=k=>avg[k]?`<div>${pct(avg[k].buy,1)}</div><div class="s">${pct(avg[k].sell,1)}</div>`:'—';
-  el.innerHTML=`<p class="note" style="margin-top:0">"You buy" is Commerzbank's Verkauf (bank sells), "You sell" is its Ankauf (bank buys back). Premiums are measured against the dashboard's spot price at the moment Commerzbank set its list${sp?` (${fmt(sp,'EUR')}/g)`:''}.</p>
-    <table class="cb"><thead><tr><th>Bar</th><th>You buy</th><th>You sell</th><th>vs spot</th></tr></thead><tbody>${rows}</tbody></table>
-    <div class="cb-h">Pattern over time</div><p class="note" style="margin-top:0">Top: premium over spot when you buy. Below: discount when you sell back.</p>
-    <table class="cb"><thead><tr><th>List</th><th>10 g</th><th>20 g</th><th>1 g</th></tr></thead><tbody>${pat}
-      <tr class="avg"><td>Average${list.length>1?` (${Math.min(list.length,14)})`:''}</td><td class="num">${a('10 g')}</td><td class="num">${a('20 g')}</td><td class="num">${a('1 g')}</td></tr></tbody></table>
-    <div class="cb-actions"><button class="btn ghost" id="cbApply">Use these averages for Frankfurt</button><span class="note" id="cbApplied" style="margin:0"></span></div>`;
-  $('cbApply').onclick=()=>{
-    if(!avg['10 g']||!avg['20 g']) return;
-    const f=S.cfg.FRA; f.prem10=+avg['10 g'].buy.toFixed(2); f.prem20=+avg['20 g'].buy.toFixed(2);
-    f.sellDisc=+(-(avg['10 g'].sell+avg['20 g'].sell)/2).toFixed(2);
-    if(avg['1 g']&&avg['5 g']){ const t=(SAN-1)/4; f.premSmall=+(avg['1 g'].buy+(avg['5 g'].buy-avg['1 g'].buy)*t).toFixed(2); }
-    const all=load('cfg',{})||{}; all.FRA=Object.assign({},f); save('cfg',all);
-    renderAll(); $('cbApplied').textContent=`Frankfurt now: 10 g +${f.prem10}%, 20 g +${f.prem20}%, San +${f.premSmall}%, buy-back −${f.sellDisc}%. Reset under ⚙ any time.`;
-  };
-}
-
-/* ---------- chart ---------- */
-let chart;
-function seriesFor(){
-  const R=S.hist&&S.hist.ranges&&S.hist.ranges[S.range]; if(!R) return null;
-  const c=S.chartCcy, u=S.chartUnit;
-  const y=R.xau.map((x,i)=>{
-    let v=x/OZ*u; // USD
-    if(c==='EUR') v=v*R.eurusd[i]**-1; else if(c==='INR') v=v*R.usdinr[i];
-    return v;
-  });
-  return {t:R.t.map(s=>s*1000), y};
-}
-function tickFmt(ms){
-  const d=new Date(ms);
-  if(S.range==='1D') return d.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  if(S.range==='1W') return d.toLocaleDateString([], {weekday:'short',day:'numeric'});
-  if(S.range==='1M') return d.toLocaleDateString([], {day:'numeric',month:'short'});
-  if(S.range==='1Y') return d.toLocaleDateString([], {month:'short',year:'2-digit'});
-  return d.toLocaleDateString([], {year:'numeric'});
-}
-function drawChart(){
-  const s=seriesFor();
-  if(S.hist) $('histMeta').textContent='Data as of '+new Date(S.hist.generated).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
-  if(!s||!window.Chart){ $('histMeta').textContent=S.hist?'Not enough data for this range yet. It builds up every 15 minutes.':'History appears after the first data run'; if(chart){chart.destroy();chart=null;} return; }
-  const c=S.chartCcy, dp=c==='INR'?0:2, unitLbl=S.chartUnit===1?'1 g':S.chartUnit===10?'10 g':'1 San';
-  const first=s.y[0], last=s.y.at(-1), hi=Math.max(...s.y), lo=Math.min(...s.y), ch=(last/first-1)*100;
-  $('stLast').textContent=fmt(last,c,dp); $('stHigh').textContent=fmt(hi,c,dp); $('stLow').textContent=fmt(lo,c,dp);
-  $('stChg').innerHTML=`<span style="color:var(${ch>=0?'--up':'--down'})">${ch>=0?'▲':'▼'} ${pct(ch)}</span>`;
-  $('stRng').textContent=fmt(hi-lo,c,dp);
-  const data=s.t.map((t,i)=>({x:t,y:s.y[i]}));
-  const ctx=$('chart').getContext('2d');
-  const cs=getComputedStyle(document.body), V=n=>cs.getPropertyValue(n).trim(), A=V('--acc-rgb'), J=S.theme==='jarvis';
-  const grad=ctx.createLinearGradient(0,0,0,360); grad.addColorStop(0,`rgba(${A},${J?.32:.28})`); grad.addColorStop(1,`rgba(${A},0)`);
-  const cfg={type:'line',data:{datasets:[{data,borderColor:V('--gold2'),backgroundColor:grad,fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:5,pointHoverBackgroundColor:V('--gold2'),pointHoverBorderColor:V('--bg'),pointHoverBorderWidth:2,tension:.15}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:{duration:400},parsing:false,normalized:true,
-      interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:V('--tip'),borderColor:`rgba(${A},.45)`,borderWidth:1,titleColor:V('--muted'),bodyColor:V('--text'),bodyFont:{family:J?'Rajdhani':'Manrope',weight:'700',size:14},padding:10,displayColors:false,
-        callbacks:{title:it=>new Date(it[0].parsed.x).toLocaleString([], ['1Y','5Y','10Y'].includes(S.range)?{dateStyle:'medium'}:{dateStyle:'medium',timeStyle:'short'}),label:it=>fmt(it.parsed.y,c,dp)+' / '+unitLbl}}},
-      scales:{x:{type:'linear',min:s.t[0],max:s.t.at(-1),grid:{display:false},border:{color:`rgba(${A},.25)`},ticks:{color:V('--faint'),maxTicksLimit:6,callback:v=>tickFmt(v),font:{size:11}}},
-              y:{position:'right',grid:{color:J?`rgba(${A},.10)`:'rgba(243,237,224,.05)'},border:{display:false},ticks:{color:V('--faint'),maxTicksLimit:6,font:{size:11},callback:v=>fmt(v,c,c==='INR'||v>=1000?0:2)}}}},
-    plugins:[{id:'glow',beforeDatasetDraw(ch){ if(S.theme!=='jarvis') return; ch.ctx.save(); ch.ctx.shadowColor=`rgba(${A},.9)`; ch.ctx.shadowBlur=12; },afterDatasetDraw(ch){ if(S.theme==='jarvis') ch.ctx.restore(); }},{id:'cross',afterDraw(ch){const a=ch.tooltip&&ch.tooltip.getActiveElements&&ch.tooltip.getActiveElements(); if(!a||!a.length) return; const x=a[0].element.x, {top,bottom}=ch.chartArea, g=ch.ctx; g.save(); g.strokeStyle='rgba(243,237,224,.25)'; g.setLineDash([3,3]); g.beginPath(); g.moveTo(x,top); g.lineTo(x,bottom); g.stroke(); g.restore();}}]};
-  if(chart) chart.destroy(); chart=new Chart(ctx,cfg);
-}
-
-/* ---------- settings ---------- */
-function renderSettings(){
-  $('setBody').innerHTML=MARKETS.map(m=>`<div class="set"><h4>${m.city} <span style="color:var(--muted);font-family:var(--sans);font-size:12px">${m.ccy}</span></h4><div class="grid">
-    ${FIELDS.map(([k,l])=>`<label>${l}<input type="text" inputmode="decimal" autocomplete="off" data-m="${m.id}" data-k="${k}" value="${S.cfg[m.id][k]}"></label>`).join('')}</div></div>`).join('');
-}
-$('openSet').onclick=()=>{renderSettings();$('drawer').classList.add('on')};
-$('closeSet').onclick=()=>$('drawer').classList.remove('on');
-$('drawer').onclick=e=>{if(e.target.id==='drawer')$('drawer').classList.remove('on')};
-$('saveSet').onclick=()=>{document.querySelectorAll('#setBody input').forEach(i=>{S.cfg[i.dataset.m][i.dataset.k]=num(i.value)||0}); save('cfg',S.cfg); $('drawer').classList.remove('on'); renderAll();};
-$('resetSet').onclick=()=>{MARKETS.forEach(m=>S.cfg[m.id]=Object.assign({},m.def)); save('cfg',{}); renderSettings(); renderAll();};
-
-/* ---------- controls ---------- */
-function bindSeg(id,attr,key,after){
-  const el=$(id);
-  const sync=()=>el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',String(b.dataset[attr])===String(S[key])));
-  el.onclick=e=>{const b=e.target.closest('button'); if(!b) return; S[key]=attr==='u'?+b.dataset[attr]:b.dataset[attr]; save(key,S[key]); sync(); after();};
-  sync();
-}
-function toast(t){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toast.t); toast.t=setTimeout(()=>el.classList.remove('on'),1800); }
-bindSeg('ccySeg','c','ccy',()=>{
-  if(S.ccy!=='LOCAL'){ S.chartCcy=S.ccy; save('chartCcy',S.chartCcy); document.querySelectorAll('#chartCcy button').forEach(b=>b.classList.toggle('on',b.dataset.c===S.ccy)); drawChart(); }
-  renderAll();
-  toast(S.ccy==='LOCAL'?'Bar prices in each market\'s own currency · headline in EUR':'All prices now shown in '+({INR:'₹ Indian rupees',EUR:'€ euro',USD:'$ US dollars'})[S.ccy]);
-});
-function applyTheme(){ document.body.dataset.theme=S.theme; document.querySelector('meta[name=theme-color]').content=S.theme==='jarvis'?'#02070c':'#0c0b09'; }
-applyTheme();
-bindSeg('themeSeg','t','theme',()=>{ applyTheme(); renderAll(); drawChart(); });
-bindSeg('rangeSeg','r','range',drawChart);
-bindSeg('chartCcy','c','chartCcy',drawChart);
-bindSeg('chartUnit','u','chartUnit',drawChart);
-$('calcQty').oninput=renderCalc; $('calcUnit').onchange=renderCalc;
-
-/* ---------- pages ---------- */
-const PAGES=['overview','markets','history','bank','portfolio'];
-S.page=PAGES.includes(location.hash.slice(1))?location.hash.slice(1):load('page','overview');
-function showPage(id,scroll){
-  if(!PAGES.includes(id)) id='overview';
-  S.page=id; save('page',id);
-  document.querySelectorAll('.page').forEach(p=>p.hidden=p.dataset.page!==id);
-  document.querySelectorAll('#tabs a').forEach(a=>a.classList.toggle('on',a.dataset.p===id));
-  if(id==='history') drawChart();
-  if(id==='portfolio'){ renderPortfolio(); syncSoon(); }
-  if(scroll) window.scrollTo({top:0});
-}
-document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); });
-window.addEventListener('hashchange',()=>{ document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); showPage(location.hash.slice(1),true); });
-
-/* ---------- portfolio ---------- */
-S.pf=load('portfolio',[]); S.pfMode=load('pfMode','market'); S.pfRange=load('pfRange','ALL');
-const COUNTRY={IN:{name:'India',ccy:'INR',mk:'BOM'},DE:{name:'Germany',ccy:'EUR',mk:'FRA'}};
-const TYPES={bar:'Bar',coin:'Coin',jewellery:'Jewellery',etf:'ETF'};
-const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-// Accepts German and English number formats: 2,5 · 2.5 · 1.620,50 · 1,620.50 · 1 620
-function num(v,money){
-  let t=String(v??'').trim().replace(/[\s' ]/g,''); if(!t) return NaN;
-  const c=t.lastIndexOf(','), d=t.lastIndexOf('.');
-  if(c>-1&&d>-1) t=c>d? t.replace(/\./g,'').replace(',','.') : t.replace(/,/g,'');   // 1.620,50 or 1,620.50
-  else if(c>-1) t=t.split(',').length>2? t.replace(/,/g,'') : t.replace(',','.');     // 2,5
-  else if(d>-1&&(t.split('.').length>2||(money&&/^\d{1,3}\.\d{3}$/.test(t)))) t=t.replace(/\./g,''); // 1.000.000, or price 1.620
-  const n=parseFloat(t); return isFinite(n)?n:NaN;
-}
-const pfGrams=it=>it.type==='etf'?(+it.weight)*(+it.gpu||1):(+it.weight)*(it.unit==='san'?SAN:1)*(+it.qty||1);
-const pfFine=it=>pfGrams(it)*(it.type==='etf'?1:(+it.carat)/24);
-const pfTs=it=>new Date(it.date+'T12:00:00').getTime()/1000;
-function inDuty(ts){ // India import duty that applied at time ts
-  if(ts>=Date.UTC(2026,4,12,18,30)/1000) return S.cfg.BOM.duty;   // 15% from 13 May 2026 (IST)
-  if(ts>=Date.UTC(2024,6,23,18,30)/1000) return 6;                // 6% from 24 Jul 2024
-  if(ts>=Date.UTC(2022,5,30,18,30)/1000) return 15;               // 15% from 1 Jul 2022
-  return 10.75;
-}
-function pfFactor(cc,ts){ const m=S.cfg[COUNTRY[cc].mk]; let f=1+m.localPrem/100; if(cc==='IN') f*=1+inDuty(ts)/100; if(S.pfMode==='buyback') f*=1-m.sellDisc/100; return f; }
-function seriesPoints(){ // merged history, finest resolution available for each period
-  const R=S.hist&&S.hist.ranges; if(!R) return [];
-  let pts=[];
-  for(const k of ['10Y','1Y','1M','1W','1D']){ const r=R[k]; if(!r||!r.t.length) continue;
-    const t0=r.t[0]; pts=pts.filter(p=>p.t<t0);
-    for(let i=0;i<r.t.length;i++) pts.push({t:r.t[i],xau:r.xau[i],eurusd:r.eurusd[i],usdinr:r.usdinr[i]}); }
-  return pts;
-}
-function pointAt(ts){
-  const pts=S._pts||[]; if(!pts.length||pts[0].t>ts) return null;
-  let lo=0,hi=pts.length-1; while(lo<hi){const mid=(lo+hi+1)>>1; if(pts[mid].t<=ts) lo=mid; else hi=mid-1;}
-  return pts[lo];
-}
-const livePt=()=>S.spot&&S.fx.EUR?{t:Date.now()/1000,xau:S.spot,eurusd:1/S.fx.EUR,usdinr:S.fx.INR}:null;
-function pfVal(it,pt){ const cc=COUNTRY[it.country].ccy; let f=pfFactor(it.country,pt.t); if(it.type==='etf'&&S.pfMode==='buyback') f/=1-S.cfg[COUNTRY[it.country].mk].sellDisc/100; return pfFine(it)*pt.xau/OZ*(cc==='INR'?pt.usdinr:1/pt.eurusd)*f; } // native ccy
-const pfCost=it=>conv(+it.price,it.pccy,COUNTRY[it.country].ccy); // converted at the live rate
-function pfPerf(items,ts,pt,live){ // change since ts, per country (native) and total (display ccy, live rates)
-  const by={}, P=primary();
-  for(const it of items){ const c=it.country; by[c]=by[c]||{start:0,now:0};
-    by[c].now+=pfVal(it,live);
-    by[c].start+= (ts!=null && pt && pfTs(it)<=ts) ? pfVal(it,pt) : pfCost(it); }
-  let ts0=0,tn=0; for(const c in by){ ts0+=conv(by[c].start,COUNTRY[c].ccy,P); tn+=conv(by[c].now,COUNTRY[c].ccy,P); }
-  by.ALL={start:ts0,now:tn}; return by;
-}
-function chgCell(o,ccy){ if(!o) return '—'; const d=o.now-o.start, p=o.start?d/o.start*100:0, cls=d>0.005?'up':d<-0.005?'down':'';
-  return `<div class="num ${cls}">${d>=0?'+':'−'}${fmt(Math.abs(d),ccy,ccy==='INR'?0:2)}</div><div class="s num ${cls}">${d>=0?'▲':'▼'} ${pct(p)}</div>`; }
-
-function renderPortfolio(){
-  const el=$('pfPage'); if(!el||S.page!=='portfolio') return;
-  S._pts=seriesPoints();
-  const items=S.pf.filter(i=>!i.deleted), P=primary(), live=livePt();
-  const head=`<div class="section-h"><h2>My gold</h2><div class="pf-actions"><button class="btn ghost" id="pfSyncBtn" title="Sync between devices"><span class="sdot" id="pfSyncDot"></span><span id="pfSyncTxt">Sync</span></button><div class="seg" id="pfModeSeg"><button data-m="market">Market value</button><button data-m="buyback">Buy-back value</button></div><button class="btn" id="pfAdd">+ Add</button></div></div>`;
-  if(!items.length){
-    el.innerHTML=head+`<div class="card empty"><h2>Track your gold</h2><p>Add your bars, coins and jewellery in India and Germany. Enter weights in grams or San, the carat, the purchase date and what you paid in rupees or euro. The portfolio is valued live and shows how it's doing by day, week, month, year and since purchase.</p><button class="btn" id="pfAdd2">+ Add your first piece</button><p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub or anywhere else.</p><div class="pf-actions" style="justify-content:center"><button class="btn ghost" id="pfImport">Import backup</button></div></div>`;
-    bindPf(); return;
-  }
-  if(!live){ el.innerHTML=head+'<div class="card"><p class="note">Waiting for live prices…</p></div>'; bindPf(); return; }
-  const countries=['IN','DE'].filter(c=>items.some(i=>i.country===c));
-  const nowTs=live.t, d=S.latest&&S.latest.day;
-  const periods=[];
-  if(d&&d.prevClose){ const pc=d.prevClose; periods.push(['Today',d.start,{t:d.start,xau:pc.USD,eurusd:pc.USD/pc.EUR,usdinr:pc.INR/pc.USD}]); }
-  for(const [l,days] of [['Week',7],['Month',30],['Year',365]]){ const ts=nowTs-days*86400; periods.push([l,ts,pointAt(ts)]); }
-  const rows=periods.map(([l,ts,pt])=>[l,pfPerf(items,ts,pt,live)]);
-  const all=pfPerf(items,null,null,live); rows.push(['All time',all]);
-  const fine=items.reduce((a,i)=>a+pfFine(i),0), gross=items.reduce((a,i)=>a+pfGrams(i),0);
-  const gain=all.ALL.now-all.ALL.start, gp=all.ALL.start?gain/all.ALL.start*100:0, gcls=gain>=0?'up':'down';
-  const alt=P==='EUR'?'INR':'EUR';
-  const top=`<div class="pf-top">
-    <div class="card pf-total"><div class="eyebrow">${S.pfMode==='market'?'Market value':'Buy-back value'} · all holdings</div>
-      <div class="big num">${fmt(all.ALL.now,P,P==='INR'?0:2)}</div>
-      <div class="num" style="color:var(--muted)">≈ ${fmt(conv(all.ALL.now,P,alt),alt,alt==='INR'?0:2)} at today's rate</div>
-      <div class="pf-kv">
-        <div><span>Invested</span><b class="num">${fmt(all.ALL.start,P,P==='INR'?0:2)}</b></div>
-        <div><span>Gain</span><b class="num ${gcls}">${gain>=0?'+':'−'}${fmt(Math.abs(gain),P,P==='INR'?0:2)} · ${pct(gp,1)}</b></div>
-        <div><span>Fine gold</span><b class="num">${fine.toFixed(2)} g</b></div>
-        <div><span>In San</span><b class="num">${(fine/SAN).toFixed(2)}</b></div>
-        <div><span>Gross weight</span><b class="num">${gross.toFixed(2)} g</b></div>
-        <div><span>Pieces</span><b class="num">${items.reduce((a,i)=>a+(+i.qty||1),0)}</b></div>
-      </div></div>
-    <div class="card"><div class="eyebrow">Performance</div>
-      <table class="pf" style="margin-top:8px"><thead><tr><th></th><th>Total · ${P}</th>${countries.map(c=>`<th>${COUNTRY[c].name} · ${COUNTRY[c].ccy}</th>`).join('')}</tr></thead>
-      <tbody>${rows.map(([l,o])=>`<tr><td>${l}</td><td>${chgCell(o.ALL,P)}</td>${countries.map(c=>`<td>${chgCell(o[c],COUNTRY[c].ccy)}</td>`).join('')}</tr>`).join('')}</tbody></table>
-      <p class="note">Week, month and year compare today's value with each piece's value back then, or with its price if you bought it later. Rupee and euro totals are converted at today's rate.</p></div>
-  </div>`;
-  const ctry=`<div class="section-h"><h2>By country</h2><p>Valued at the ${S.pfMode==='market'?'local market price':'local dealer buy-back price'}: Mumbai incl. ${S.cfg.BOM.duty}% import duty for India, Frankfurt for Germany</p></div>
-    <div class="pf-countries">${countries.map(c=>{ const its=items.filter(i=>i.country===c), o=all[c], cc=COUNTRY[c].ccy, oc=cc==='INR'?'EUR':'INR', g=o.now-o.start;
-      return `<div class="card pf-c"><h3>${COUNTRY[c].name}</h3><div class="v num">${fmt(o.now,cc,cc==='INR'?0:2)}</div>
-        <div class="meta num">≈ ${fmt(conv(o.now,cc,oc),oc,oc==='INR'?0:2)} · ${its.reduce((a,i)=>a+pfFine(i),0).toFixed(2)} g fine · ${its.length} item${its.length>1?'s':''}</div>
-        <div class="pf-kv"><div><span>Paid</span><b class="num">${fmt(o.start,cc,cc==='INR'?0:2)}</b></div><div><span>Gain</span><b class="num ${g>=0?'up':'down'}">${pct(o.start?g/o.start*100:0,1)}</b></div><div><span>Today</span><b class="num">${rows[0]&&rows[0][0]==='Today'&&rows[0][1][c]?pct((rows[0][1][c].now/rows[0][1][c].start-1)*100):'—'}</b></div></div></div>`; }).join('')}</div>`;
-  const chart=`<div class="section-h"><h2>Value over time</h2><div class="seg" id="pfRangeSeg"><button data-r="1M">Month</button><button data-r="1Y">Year</button><button data-r="ALL">All</button></div></div>
-    <div class="card chart-card"><div class="pf-legend"><span><i></i>Portfolio value (${P})</span><span><i class="inv"></i>Amount invested</span></div><div class="chart-box" style="height:300px"><canvas id="pfChart"></canvas></div>
-    <p class="note">Uses the dashboard's price history: daily for the last year, weekly before that.</p></div>`;
-  const list=`<div class="section-h"><h2>Holdings</h2><p>Tap a piece to edit it</p></div><div class="card">${countries.map(c=>`<div class="pf-group">${COUNTRY[c].name}</div>`+
-    items.map(it=>[it,S.pf.indexOf(it)]).filter(([it])=>it.country===c).sort((a,b)=>b[0].date.localeCompare(a[0].date)).map(([it,idx])=>{
-      const cc=COUNTRY[c].ccy, v=pfVal(it,live), cost=pfCost(it), g=v-cost;
-      const w=it.type==='etf'?`${(+it.weight).toLocaleString()} units × ${(+it.gpu||1).toLocaleString()} g = ${pfGrams(it).toFixed(2)} g`:it.unit==='san'?`${(+it.weight).toLocaleString()} San (${(+it.weight*SAN).toFixed(2)} g)`:`${(+it.weight).toLocaleString()} g`;
-      return `<div class="pf-item" data-i="${idx}"><div><div class="nm">${esc(it.name)}</div><div class="sub">${TYPES[it.type]} · ${it.type!=='etf'&&(+it.qty||1)>1?it.qty+' × ':''}${w}${it.type==='etf'?'':' · '+it.carat+'K'} · ${new Date(it.date+'T12:00:00').toLocaleDateString([], {dateStyle:'medium'})}</div><div class="sub">Paid ${fmt(+it.price,it.pccy,it.pccy==='INR'?0:2)}${it.pccy!==cc?' ≈ '+fmt(cost,cc,cc==='INR'?0:2):''}${it.note?' · '+esc(it.note):''}</div></div>
-        <div class="val num">${fmt(v,cc,cc==='INR'?0:2)}<div class="sub gl ${g>=0?'up':'down'}">${g>=0?'▲ +':'▼ −'}${fmt(Math.abs(g),cc,cc==='INR'?0:2)} · ${pct(cost?g/cost*100:0,1)}</div></div></div>`; }).join('')).join('')}</div>
-    <div class="pf-actions" style="margin-top:16px"><button class="btn ghost" id="pfExport">Export backup</button><button class="btn ghost" id="pfImport">Import backup</button></div>
-    <p class="privacy">Your holdings are stored only in this browser on this device. They are never uploaded to GitHub, which hosts this public site. Use Export to keep a backup or to move them to another phone or computer.</p>`;
-  el.innerHTML=head+top+ctry+chart+list;
-  bindPf(); drawPfChart(items,live);
-}
-let pfChart;
-function drawPfChart(items,live){
-  const cv=$('pfChart'); if(!cv||!window.Chart) return;
-  const P=primary(), first=Math.min(...items.map(pfTs));
-  const from=S.pfRange==='1M'?live.t-31*86400:S.pfRange==='1Y'?live.t-366*86400:first-86400*3;
-  const pts=(S._pts||[]).filter(p=>p.t>=from).concat([live]);
-  const ser=pts.map(pt=>{ let v=0,inv=0; for(const it of items){ if(pfTs(it)>pt.t) continue; v+=conv(pfVal(it,pt),COUNTRY[it.country].ccy,P); inv+=conv(pfCost(it),COUNTRY[it.country].ccy,P); } return {x:pt.t*1000,v,inv}; });
-  const cs=getComputedStyle(document.body), V=n=>cs.getPropertyValue(n).trim(), A=V('--acc-rgb'), J=S.theme==='jarvis', dp=P==='INR'?0:2;
-  const ctx=cv.getContext('2d'), grad=ctx.createLinearGradient(0,0,0,300); grad.addColorStop(0,`rgba(${A},.25)`); grad.addColorStop(1,`rgba(${A},0)`);
-  if(pfChart) pfChart.destroy();
-  pfChart=new Chart(ctx,{type:'line',data:{datasets:[
-    {label:'Value',data:ser.map(p=>({x:p.x,y:p.v})),borderColor:V('--gold2'),backgroundColor:grad,fill:true,borderWidth:2,pointRadius:0,pointHoverRadius:4,tension:.15},
-    {label:'Invested',data:ser.map(p=>({x:p.x,y:p.inv})),borderColor:V('--muted'),borderDash:[5,4],borderWidth:1.5,pointRadius:0,pointHoverRadius:3,stepped:true,fill:false}]},
-    options:{responsive:true,maintainAspectRatio:false,animation:false,parsing:false,interaction:{mode:'index',intersect:false},
-      plugins:{legend:{display:false},tooltip:{backgroundColor:V('--tip'),borderColor:`rgba(${A},.45)`,borderWidth:1,titleColor:V('--muted'),bodyColor:V('--text'),bodyFont:{family:J?'Rajdhani':'Manrope',weight:'700',size:13},padding:10,
-        callbacks:{title:it=>new Date(it[0].parsed.x).toLocaleDateString([], {dateStyle:'medium'}),label:it=>`${it.dataset.label}: ${fmt(it.parsed.y,P,dp)}`}}},
-      scales:{x:{type:'linear',min:ser[0].x,max:ser.at(-1).x,grid:{display:false},border:{color:`rgba(${A},.25)`},ticks:{color:V('--faint'),maxTicksLimit:6,font:{size:11},callback:v=>new Date(v).toLocaleDateString([], S.pfRange==='1M'?{day:'numeric',month:'short'}:{month:'short',year:'2-digit'})}},
-        y:{position:'right',grid:{color:J?`rgba(${A},.10)`:'rgba(243,237,224,.05)'},border:{display:false},ticks:{color:V('--faint'),maxTicksLimit:6,font:{size:11},callback:v=>fmt(v,P,0)}}}}});
-}
-function bindPf(){
-  const seg=(id,attr,key,after)=>{ const el=$(id); if(!el) return; el.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset[attr]===S[key]));
-    el.onclick=e=>{const b=e.target.closest('button'); if(!b) return; S[key]=b.dataset[attr]; save(key,S[key]); renderPortfolio(); after&&after();}; };
-  seg('pfModeSeg','m','pfMode'); seg('pfRangeSeg','r','pfRange');
-  if($('pfSyncBtn')) $('pfSyncBtn').onclick=openSync; syncBadge();
-  ['pfAdd','pfAdd2'].forEach(id=>$(id)&&($(id).onclick=()=>openPfForm(null)));
-  document.querySelectorAll('.pf-item').forEach(r=>r.onclick=()=>openPfForm(+r.dataset.i));
-  if($('pfExport')) $('pfExport').onclick=()=>{ const blob=new Blob([JSON.stringify({app:'aurum',version:1,exported:new Date().toISOString(),items:S.pf.filter(i=>!i.deleted)},null,2)],{type:'application/json'});
-    const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='aurum-portfolio-'+new Date().toISOString().slice(0,10)+'.json'; a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000); };
-  if($('pfImport')) $('pfImport').onclick=()=>{ const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
-    inp.onchange=async()=>{ try{ const j=JSON.parse(await inp.files[0].text()); const arr=Array.isArray(j)?j:j.items; if(!Array.isArray(arr)) throw 0;
-      const ok=arr.filter(i=>i&&(i.deleted||(i.weight>0&&i.date&&COUNTRY[i.country]))); ok.forEach(i=>{ if(!i.id) i.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); if(!i.updated) i.updated=Date.now(); }); S.pf=pfMerge(S.pf,ok); pfChanged(); toast(`Imported ${ok.length} item${ok.length===1?'':'s'}`); }
-      catch(e){ toast('That file is not an Aurum backup'); } }; inp.click(); };
-}
-let pfEditing=null;
-function openPfForm(idx){
-  pfEditing=idx; const f=$('pfForm'); f.reset();
-  const it=idx!=null?S.pf[idx]:{type:'bar',country:'DE',unit:'g',qty:1,carat:24,date:new Date().toISOString().slice(0,10),pccy:'EUR'};
-  for(const k of ['name','type','country','weight','unit','qty','carat','date','price','pccy','note','gpu']) if(it[k]!=null) f.elements[k].value=(k==='weight'||k==='price'||k==='gpu')?String(it[k]).replace('.',','):it[k];
-  pfTypeUI();
-  $('pfFormTitle').textContent=idx!=null?'Edit gold':'Add gold';
-  const del=$('pfDelete'); del.hidden=idx==null; del.textContent='Delete'; del.dataset.armed='';
-  pfHints(); $('pfDrawer').classList.add('on');
-}
-function pfTypeUI(){
-  const f=$('pfForm'), etf=f.elements.type.value==='etf';
-  $('pfGpuLbl').hidden=!etf; $('pfCaratLbl').hidden=etf; $('pfQtyLbl').hidden=etf; f.elements.unit.hidden=etf;
-  $('pfWTxt').textContent=etf?'Units held':'Weight (each piece)'; f.elements.weight.placeholder=etf?'120':'2,5';
-  if(etf){ f.elements.carat.value=24; f.elements.qty.value=1; f.elements.unit.value='g'; if(!f.elements.gpu.value) f.elements.gpu.value='1'; }
-}
-function pfHints(){
-  const f=$('pfForm'), w=num(f.elements.weight.value)||0, u=f.elements.unit.value, q=+f.elements.qty.value||1, k=+f.elements.carat.value;
-  if(f.elements.type.value==='etf'){ const gp=num(f.elements.gpu.value)||0; $('pfWHint').textContent=w&&gp?`= ${(w*gp).toFixed(3)} g of gold · ${(w*gp/SAN).toFixed(3)} San`:''; }
-  const g=f.elements.type.value==='etf'?w*(num(f.elements.gpu.value)||0):w*(u==='san'?SAN:1);
-  if(f.elements.type.value!=='etf') $('pfWHint').textContent=w?(u==='san'?`= ${g.toFixed(3)} g`:`= ${(g/SAN).toFixed(3)} San`)+(q>1?` each · ${(g*q).toFixed(2)} g total`:'')+(k<24?` · ${(g*q*k/24).toFixed(2)} g fine`:''):'';
-  const pr=num(f.elements.price.value,true)||0, pc=f.elements.pccy.value, oc=pc==='INR'?'EUR':'INR';
-  $('pfPHint').textContent=pr&&S.fx.EUR?`≈ ${fmt(conv(pr,pc,oc),oc,oc==='INR'?0:2)} at today's rate`+(g?` · ${fmt(pr/(g*q*k/24),pc,2)} per fine gram`:''):'';
-}
-$('pfForm').addEventListener('input',e=>{ if(e.target.name==='type') pfTypeUI(); if(e.target.name==='country'&&pfEditing==null&&!$('pfForm').elements.price.value){ $('pfForm').elements.pccy.value=e.target.value==='IN'?'INR':'EUR'; if(e.target.value==='IN') $('pfForm').elements.carat.value=$('pfForm').elements.type.value==='jewellery'?22:24; }
-  if(e.target.name==='type'&&e.target.value==='jewellery'&&$('pfForm').elements.country.value==='IN') $('pfForm').elements.carat.value=22;
-  pfHints(); });
-$('pfForm').onsubmit=e=>{ e.preventDefault(); const f=e.target, it={};
-  for(const k of ['name','type','country','unit','date','pccy','note']) it[k]=f.elements[k].value.trim();
-  for(const k of ['weight','qty','carat','price']) it[k]=num(f.elements[k].value,k==='price');
-  if(it.type==='etf'){ it.gpu=num(f.elements.gpu.value)||1; it.unit='unit'; it.qty=1; it.carat=24; }
-  if(!(it.weight>0)||!(it.price>=0)||!it.date){ toast('Please fill weight, date and price'); return; }
-  it.qty=Math.max(1,Math.round(it.qty||1));
-  it.updated=Date.now();
-  if(pfEditing!=null){ it.id=S.pf[pfEditing].id; S.pf[pfEditing]=it; } else { it.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); S.pf.push(it); }
-  $('pfDrawer').classList.remove('on'); pfChanged(); toast(pfEditing!=null?'Saved':'Added to your portfolio'); };
-$('pfDelete').onclick=()=>{ const b=$('pfDelete'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to delete'; return; }
-  S.pf[pfEditing]={id:S.pf[pfEditing].id, deleted:true, updated:Date.now()}; $('pfDrawer').classList.remove('on'); pfChanged(); toast('Deleted'); };
-$('pfClose').onclick=()=>$('pfDrawer').classList.remove('on');
-$('syncClose').onclick=()=>$('syncDrawer').classList.remove('on');
-$('syncDrawer').onclick=e=>{ if(e.target.id==='syncDrawer') $('syncDrawer').classList.remove('on'); };
-$('pfDrawer').onclick=e=>{ if(e.target.id==='pfDrawer') $('pfDrawer').classList.remove('on'); };
-
-
-/* ---------- portfolio sync (private GitHub repo) ---------- */
-S.sync=load('sync',null); S.syncState={status:S.sync?'idle':'off', at:null, msg:''};
-S.pf.forEach(i=>{ if(!i.id) i.id=Date.now().toString(36)+Math.random().toString(36).slice(2,6); if(!i.updated) i.updated=1; });
-function pfMerge(a,b){ const m=new Map(); for(const it of [...a,...b]){ const o=m.get(it.id); if(!o||(it.updated||0)>(o.updated||0)) m.set(it.id,it); } return [...m.values()]; }
-function pfChanged(){ save('portfolio',S.pf); renderPortfolio(); syncSoon(); }
-const b64e=str=>btoa(unescape(encodeURIComponent(str)));
-const b64d=b=>decodeURIComponent(escape(atob(b.replace(/\s/g,''))));
-async function gh(path,opt={}){
-  const r=await fetch('https://api.github.com/repos/'+S.sync.owner+'/'+S.sync.repo+path,{cache:'no-store',...opt,
-    headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+S.sync.token,...(opt.headers||{})}});
-  return r;
-}
-async function syncPull(){
-  const r=await gh('/contents/portfolio.json?t='+Date.now());
-  if(r.status===404) return {items:[],sha:null};
-  if(!r.ok) throw new Error(r.status===401?'The access key was rejected (expired or wrong)':r.status===403?'The key has no access to this repo':'GitHub error '+r.status);
-  const j=await r.json(); let items=[]; try{ items=JSON.parse(b64d(j.content)).items||[]; }catch(e){}
-  return {items,sha:j.sha};
-}
-async function syncPush(items,sha){
-  const body={message:'Update portfolio '+new Date().toISOString(),content:b64e(JSON.stringify({app:'aurum',version:2,updated:new Date().toISOString(),items},null,1))};
-  if(sha) body.sha=sha;
-  return gh('/contents/portfolio.json',{method:'PUT',body:JSON.stringify(body),headers:{'Content-Type':'application/json'}});
-}
-let syncBusy=false, syncAgain=false, syncTimer=null;
-function syncSoon(){ if(!S.sync) return; clearTimeout(syncTimer); syncTimer=setTimeout(syncNow,600); }
-async function syncNow(){
-  if(!S.sync) return; if(syncBusy){ syncAgain=true; return; }
-  syncBusy=true; S.syncState={...S.syncState,status:'busy'}; syncBadge();
-  try{
-    for(let attempt=0;attempt<3;attempt++){
-      const remote=await syncPull();
-      const merged=pfMerge(remote.items,S.pf);
-      const changedLocal=JSON.stringify(merged)!==JSON.stringify(S.pf);
-      S.pf=merged; save('portfolio',S.pf); if(changedLocal) renderPortfolio();
-      if(JSON.stringify(merged)===JSON.stringify(remote.items)) break;   // remote already up to date
-      const r=await syncPush(merged,remote.sha);
-      if(r.ok) break;
-      if(r.status===409||r.status===422) continue;                       // someone else wrote first: pull and merge again
-      throw new Error(r.status===403||r.status===404?'The key can read but not write. Set Contents to "Read and write".':'GitHub error '+r.status);
-    }
-    S.syncState={status:'ok',at:new Date(),msg:''};
-  }catch(e){ S.syncState={status:'err',at:new Date(),msg:e.message||String(e)}; }
-  syncBusy=false; syncBadge(); renderSyncPanel();
-  if(syncAgain){ syncAgain=false; syncSoon(); }
-}
-function syncBadge(){
-  const d=$('pfSyncDot'), t=$('pfSyncTxt'); if(!d) return; const st=S.syncState.status;
-  d.className='sdot '+({ok:'ok',err:'err',busy:'busy'}[st]||'');
-  t.textContent=st==='off'?'Sync':st==='busy'?'Syncing…':st==='err'?'Sync error':'Synced';
-}
-function openSync(){ renderSyncPanel(); $('syncDrawer').classList.add('on'); }
-function renderSyncPanel(){
-  const el=$('syncBody'); if(!el) return; const c=S.sync, st=S.syncState;
-  if(c){
-    el.innerHTML=`<p style="color:var(--muted);font-size:13px;margin-top:6px">Connected to the private repo <b style="color:var(--text)">${esc(c.owner)}/${esc(c.repo)}</b>. Changes on this device are saved there within a second, and other devices pick them up when you open My gold.</p>
-      <p style="margin-top:12px;font-size:13px">${st.status==='err'?`<span class="err">⚠ ${esc(st.msg)}</span>`:st.status==='busy'?'Syncing…':st.at?'Last synced '+st.at.toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'}):'Not synced yet'}</p>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><button class="btn" id="syncGo">Sync now</button><button class="btn ghost" id="syncOff">Disconnect this device</button></div>
-      <p class="privacy">Disconnecting removes the access key from this browser. Your holdings stay in the private repo and on this device.</p>`;
-    $('syncGo').onclick=syncNow;
-    $('syncOff').onclick=()=>{ S.sync=null; save('sync',null); S.syncState={status:'off'}; syncBadge(); renderSyncPanel(); toast('This device is no longer syncing'); };
-  } else {
-    el.innerHTML=`<p style="color:var(--muted);font-size:13px;margin-top:6px">Keeps your holdings in a private GitHub repo so every device shows the same list. Do this once on each device.</p>
-      <form class="form" id="syncForm" autocomplete="off">
-        <div class="row2"><label>GitHub user<input name="owner" value="ngangom01" required></label><label>Private repo<input name="repo" value="gold-portfolio-data" required></label></div>
-        <label>Access key<input name="token" type="password" placeholder="github_pat_…" required autocomplete="off" spellcheck="false"><span class="hint">Fine-grained key with Contents: Read and write, for this repo only. It is stored only in this browser.</span></label>
-        <div><button class="btn" type="submit">Connect</button></div><p id="syncErr" class="err" style="font-size:13px"></p>
-      </form>`;
-    $('syncForm').onsubmit=async e=>{ e.preventDefault(); const f=e.target; const cfg={owner:f.owner.value.trim(),repo:f.repo.value.trim(),token:f.token.value.trim()};
-      $('syncErr').textContent='Checking…'; const prev=S.sync; S.sync=cfg;
-      try{ const r=await gh(''); if(!r.ok) throw new Error(r.status===401?'GitHub rejected the key. Copy it again, including github_pat_':r.status===404?'Repo not found, or the key does not include it':'GitHub error '+r.status);
-        const j=await r.json(); if(!j.private) throw new Error('This repo is public. Make it private first so nobody else can see your holdings.');
-        save('sync',cfg); S.syncState={status:'idle'}; await syncNow();
-        if(S.syncState.status==='err'){ $('syncErr').textContent=S.syncState.msg; return; }
-        toast('Connected. Your holdings are synced'); renderSyncPanel();
-      }catch(err){ S.sync=prev; $('syncErr').textContent=err.message; }
-    };
-  }
-}
-/* ---------- loop ---------- */
-function renderStatus(){
-  const open=anyOpen(), ok=!!S.spot;
-  $('liveDot').classList.toggle('on',ok&&open);
-  $('liveTxt').textContent=!ok?'No price feed':open?'Live · updates every 30 s':'Markets closed · last price';
-  const errs=Object.entries(S.errors).filter(([k])=>!k.includes(':')||!S.spot);
-  $('diag').innerHTML=`Spot: ${S.spotSrc||'—'} · FX: ${S.fxSrc||'—'}`+(errs.length?` · <span class="err">${errs.map(e=>e[1]).join(' · ')}</span>`:'');
-}
-function renderAll(){ renderHero(); renderFX(); renderMarkets(); renderCompare(); renderStatus(); if(S.cb) renderCBSafe(); if(S.page==='portfolio'&&!$('pfDrawer').classList.contains('on')) renderPortfolio(); }
-function renderCBSafe(){ const keep=$('cbApplied')&&$('cbApplied').textContent; renderCB(); if(keep) $('cbApplied').textContent=keep; }
-
-async function tickSpot(){ await fetchSpot(); renderAll(); setTimeout(tickSpot, anyOpen()?30000:300000); }
-async function tickFX(){ await fetchFX(); renderAll(); setTimeout(tickFX, anyOpen()?60000:600000); }
-
-(async function init(){
-  showPage(S.page);
-  renderTimeline();
-  await fetchLatest();
-  await Promise.all([fetchFX(), fetchSpot()]);
-  renderAll();
-  fetchHistory(); fetchCB();
-  setTimeout(tickSpot,30000); setTimeout(tickFX,60000);
-  setInterval(renderTimeline,60000);
-  setInterval(()=>{ if(S.page==='portfolio'&&!document.hidden) syncSoon(); },120000);
-  setInterval(()=>{renderMarkets();renderStatus();renderReactor(0);},60000);
-  setInterval(async()=>{await fetchLatest(); fetchHistory(); fetchCB();},15*60000);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ fetchSpot().then(renderAll); if(S.page==='portfolio') syncSoon(); } });
-})();
-</script>
+<script src="i18n.js" defer></script>
+<script src="app.js" defer></script>
 </body>
 </html>

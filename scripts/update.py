@@ -247,6 +247,40 @@ def day_stats(ticks):
     return {"start": start, "prevClose": rnd(prev), "hi": rnd(hi), "lo": rnd(lo), "basis": basis, "n": len(today)}
 
 
+def check_alerts(ticks):
+    """Background price alerts. GOLD_ALERTS (repo variable), e.g. "EUR<105, EUR>120, INR>13000"
+    = price per gram of 24K spot. Sends a push to ntfy.sh/<NTFY_TOPIC> (repo secret) when a level is crossed
+    between the previous and the latest live snapshot, so each crossing alerts once."""
+    rules, topic = os.environ.get("GOLD_ALERTS", "").strip(), os.environ.get("NTFY_TOPIC", "").strip()
+    live = [r for r in ticks if r[6] == 1]
+    if not rules or not topic or len(live) < 2:
+        return
+    a, b = in_ccy(live[-2]), in_ccy(live[-1])
+    for rule in rules.replace(";", ",").split(","):
+        rule = rule.strip().upper().replace(" ", "")
+        for op in ("<", ">"):
+            if op in rule:
+                ccy, lvl = rule.split(op, 1)
+                try:
+                    lvl = float(lvl.replace(",", "."))
+                except ValueError:
+                    continue
+                if ccy not in a:
+                    continue
+                pa, pb = a[ccy] / 31.1034768, b[ccy] / 31.1034768
+                crossed = (pa >= lvl > pb) if op == "<" else (pa <= lvl < pb)
+                if crossed:
+                    msg = f"Gold is now {pb:,.2f} {ccy}/g ({'below' if op == '<' else 'above'} your {lvl:,.2f} alert)"
+                    try:
+                        req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=msg.encode(), method="POST",
+                                                     headers={"Title": "Aurum gold alert", "Tags": "chart_with_downwards_trend" if op == "<" else "chart_with_upwards_trend",
+                                                              "Click": "https://ngangom01.github.io/gold-dashboard/"})
+                        urllib.request.urlopen(req, timeout=15).read()
+                        log(f"alert sent: {ccy}{op}{lvl}")
+                    except Exception as e:
+                        log(f"alert push failed: {e}")
+
+
 def thin(rows, step):
     """keep at most one row per `step` seconds (last one wins), always keep the final row"""
     out, bucket = [], None
@@ -299,6 +333,7 @@ def main():
     else:
         log("live quote unavailable; keeping previous latest.json")
     latest["day"] = day_stats(ticks)
+    check_alerts(ticks)
 
     ticks = [r for r in ticks if r[0] >= NOW - 35 * 86400]
     daily = sorted({r[0] // 86400: r for r in daily}.values(), key=lambda r: r[0])
