@@ -7,8 +7,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>Aurum · Live 24K Gold</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230c0b09'/%3E%3Cpath d='M14 44 L22 24 H42 L50 44 Z' fill='%23d4af37'/%3E%3Cpath d='M22 24 H42 L39 30 H25 Z' fill='%23f3dc8a'/%3E%3C/svg%3E">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="apple-mobile-web-app-title" content="Aurum">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600&family=Manrope:wght@500;600;700;800&family=Rajdhani:wght@500;600;700&family=Orbitron:wght@500;600;700&display=swap" rel="stylesheet">
@@ -33,6 +36,10 @@ a{color:var(--gold2)}
 header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:6px 0 18px}
 .brand{display:flex;align-items:center;gap:12px;margin-right:auto}
 .brand svg{width:38px;height:38px}
+.brand-mark{width:42px!important;height:42px!important;flex:none;filter:drop-shadow(0 2px 10px rgba(var(--acc-rgb),.25))}
+:root{--mark-bg:#120f0a;--mark-hi:#fff4cc}
+body[data-theme=jarvis]{--mark-bg:#041420;--mark-hi:#e6fbff}
+body[data-theme=jarvis] .brand-mark{filter:drop-shadow(0 0 8px rgba(31,196,239,.8))}
 .brand h1{font-family:var(--serif);font-weight:600;font-size:28px;letter-spacing:.06em;line-height:1}
 .brand small{display:block;font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:var(--muted);margin-top:4px}
 .live{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted)}
@@ -327,8 +334,7 @@ body[data-theme=jarvis] .pf-c h3{font-size:15px;letter-spacing:.18em;text-transf
 <div class="wrap">
   <header>
     <div class="brand">
-      <svg class="gold-logo" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f3dc8a"/><stop offset="1" stop-color="#b8922c"/></linearGradient></defs><path d="M10 46 L19 22 H45 L54 46 Z" fill="url(#g)"/><path d="M19 22 H45 L41 29 H23 Z" fill="#fff3c4" opacity=".7"/></svg>
-      <svg class="jv-logo" viewBox="0 0 64 64" aria-hidden="true" style="filter:drop-shadow(0 0 6px rgba(31,196,239,.9))"><circle cx="32" cy="32" r="28" fill="none" stroke="#7fe6ff" stroke-width="2"/><circle cx="32" cy="32" r="20" fill="none" stroke="#1fc4ef" stroke-width="3" stroke-dasharray="10 5"/><circle cx="32" cy="32" r="9" fill="#bff3ff"/></svg>
+      <svg class="brand-mark" viewBox="0 0 512 512" aria-hidden="true"><defs><linearGradient id="bmG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--mark-hi)"/><stop offset=".5" stop-color="var(--gold2)"/><stop offset="1" stop-color="var(--gold3)"/></linearGradient></defs><rect width="512" height="512" rx="112" fill="var(--mark-bg)"/><rect x="10" y="10" width="492" height="492" rx="103" fill="none" stroke="var(--gold)" stroke-opacity=".45" stroke-width="6"/><circle cx="256" cy="262" r="186" fill="none" stroke="url(#bmG)" stroke-width="9"/><g fill="url(#bmG)"><path transform="translate(115.81 334.99)" d="M40.355999999999995 -54.044 43.896 -60.651999999999994H111.86399999999999L113.51599999999999 -54.044ZM169.212 -2.832Q170.392 -2.832 170.392 -1.416Q170.392 0.0 169.212 0.0Q162.132 0.0 154.462 -0.472Q146.792 -0.944 139.712 -0.944Q131.688 -0.944 125.78799999999998 -0.472Q119.88799999999999 0.0 112.57199999999999 0.0Q111.628 0.0 111.628 -1.416Q111.628 -2.832 112.57199999999999 -2.832Q122.24799999999999 -2.832 123.78199999999998 -6.725999999999999Q125.31599999999999 -10.62 119.416 -22.183999999999997L71.508 -116.82L83.072 -137.11599999999999L36.108 -33.512Q29.735999999999997 -19.352 35.872 -11.092Q42.007999999999996 -2.832 55.224 -2.832Q56.403999999999996 -2.832 56.403999999999996 -1.416Q56.403999999999996 0.0 55.224 0.0Q48.144 0.0 42.244 -0.472Q36.344 -0.944 27.375999999999998 -0.944Q18.172 -0.944 12.626000000000001 -0.472Q7.08 0.0 -0.944 0.0Q-1.888 0.0 -1.888 -1.416Q-1.888 -2.832 -0.944 -2.832Q5.428 -2.832 10.03 -5.545999999999999Q14.632 -8.26 19.233999999999998 -15.457999999999998Q23.836 -22.656 29.735999999999997 -35.872L80.948 -148.444Q81.184 -149.152 83.072 -149.26999999999998Q84.96 -149.388 85.196 -148.444L144.196 -32.332Q149.85999999999999 -21.24 153.99 -14.75Q158.12 -8.26 161.778 -5.545999999999999Q165.43599999999998 -2.832 169.212 -2.832Z M208.288 2.832Q195.308 2.832 187.874 -5.427999999999999Q180.44 -13.687999999999999 180.44 -26.668V-61.36Q180.44 -69.148 178.67000000000002 -72.924Q176.9 -76.7 173.124 -76.7Q170.528 -76.7 167.224 -75.048Q166.28 -74.812 165.69 -76.228Q165.1 -77.64399999999999 165.808 -77.88L197.432 -92.984Q198.14 -93.22 198.612 -93.22Q199.792 -93.22 201.09 -92.15799999999999Q202.388 -91.09599999999999 202.388 -90.152V-37.995999999999995Q202.388 -25.252 207.226 -18.88Q212.064 -12.508 221.976 -12.508Q228.82 -12.508 235.664 -16.402Q242.50799999999998 -20.296 246.51999999999998 -26.195999999999998L247.93599999999998 -23.363999999999997Q239.91199999999998 -11.799999999999999 230.0 -4.484Q220.088 2.832 208.288 2.832ZM263.984 -90.152V-27.375999999999998Q263.984 -19.352 265.51800000000003 -16.048000000000002Q267.052 -12.744 270.592 -12.744Q272.244 -12.744 274.722 -13.452Q277.2 -14.16 280.268 -15.34Q281.212 -15.812 281.91999999999996 -14.514Q282.628 -13.216 281.91999999999996 -12.744L249.35199999999998 3.0679999999999996Q248.88 3.304 248.172 3.304Q245.812 3.304 243.924 -2.595999999999999Q242.036 -8.495999999999999 242.036 -19.352V-61.36Q242.036 -69.148 240.266 -72.924Q238.49599999999998 -76.7 234.72 -76.7Q232.124 -76.7 228.584 -75.048Q227.87599999999998 -74.812 227.286 -76.228Q226.696 -77.64399999999999 227.404 -77.88L259.028 -92.984Q259.5 -93.22 260.20799999999997 -93.22Q261.388 -93.22 262.686 -92.15799999999999Q263.984 -91.09599999999999 263.984 -90.152Z"/></g></svg>
       <div><h1>AURUM</h1><small>Live 24K gold · 999.9</small></div>
     </div>
     <div class="live"><span class="dot" id="liveDot"></span><span id="liveTxt">Connecting…</span></div>

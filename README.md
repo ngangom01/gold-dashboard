@@ -73,7 +73,9 @@ Mumbai includes 15% import duty (10% BCD + 5% AIDC) and 3% GST. Investment gold 
 
 ```
 index.html                 the whole app (HTML/CSS/JS, Chart.js from cdnjs)
-icon.svg                   home-screen icon
+icon.svg, favicon.svg       "Au" logo (vector)
+icons/                     PNG app icons (iPhone home screen, Android, maskable, favicon)
+manifest.webmanifest       app name, icons and colours for Add to Home Screen
 scripts/update.py          collects prices, builds history, day stats, Commerzbank list
 scripts/commerzbank.py     Commerzbank page parser
 data/latest.json           latest spot, FX, previous close, day high/low per currency
