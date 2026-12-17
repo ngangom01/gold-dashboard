@@ -86,6 +86,13 @@ const DE = {
   'Tip: give the GitHub key a 1-year expiry. When it expires, Sync shows an error here. Create a new key and reconnect.':'Tipp: Gib dem GitHub-Schlüssel 1 Jahr Gültigkeit. Läuft er ab, zeigt Sync hier einen Fehler – dann neuen Schlüssel erstellen und neu verbinden.',
   'This device is no longer syncing':'Dieses Gerät synchronisiert nicht mehr','Connected. Your holdings are synced':'Verbunden. Deine Bestände sind synchronisiert',
   'This repo is public. Make it private first so nobody else can see your holdings.':'Dieses Repo ist öffentlich. Stelle es zuerst auf privat, damit niemand deine Bestände sieht.',
+  'Unlock with Face ID':'Mit Face ID entsperren','or use your passcode':'oder mit deinem Code','◉ Set up Face ID unlock':'◉ Face ID einrichten','Set up Face ID unlock':'Face ID einrichten','Remove Face ID':'Face ID entfernen',
+  'Face ID unlock · on':'Face-ID-Entsperrung · an','on this device. Your passcode still works as a backup.':'auf diesem Gerät. Dein Code funktioniert weiterhin als Reserve.',
+  'Face ID unlock is on':'Face-ID-Entsperrung ist an','Face ID setup was cancelled.':'Face-ID-Einrichtung abgebrochen.','Face ID was cancelled. Try again or use your passcode.':'Face ID abgebrochen. Erneut versuchen oder Code verwenden.',
+  'Unlock with your passcode first':'Bitte zuerst mit dem Code entsperren','Face ID failed. Use your passcode.':'Face ID fehlgeschlagen. Bitte Code verwenden.',
+  'This device can’t use Face ID to unlock encrypted data. It needs iOS 18.4 or newer, or macOS 15 with iCloud Keychain.':'Dieses Gerät kann Face ID nicht zum Entschlüsseln nutzen. Nötig ist iOS 18.4 oder neuer bzw. macOS 15 mit iCloud-Schlüsselbund.',
+  'Face ID unlock removed. You can also delete the "Aurum" passkey in Settings → Passwords':'Face-ID-Entsperrung entfernt. Den Passkey „Aurum“ kannst du in Einstellungen → Passwörter löschen.',
+  'Your Sync key and holdings are encrypted on this device. My gold locks when you reload and after 15 minutes in the background.':'Sync-Schlüssel und Bestände sind auf diesem Gerät verschlüsselt. Mein Gold sperrt beim Neuladen und nach 15 Minuten im Hintergrund.',
   // settings
   'All values are percentages. Saved on this device.':'Alle Werte in Prozent. Synchronisiert mit Sync, sonst nur auf diesem Gerät.','Local premium':'Lokaler Aufschlag','Import duty':'Einfuhrzoll','VAT / GST on buy':'MwSt. / GST beim Kauf',
   'Dealer prem. San':'Händleraufschlag San','Dealer prem. 10 g':'Händleraufschlag 10 g','Dealer prem. 20 g':'Händleraufschlag 20 g','Buy-back discount':'Rückkaufabschlag','Reset defaults':'Standardwerte','Language':'Sprache','Theme':'Design',

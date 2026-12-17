@@ -1,5 +1,5 @@
 /* Aurum service worker: opens instantly and works offline with the last saved data. */
-const VERSION = 'aurum-v2';
+const VERSION = 'aurum-v3';
 const SHELL = ['./', 'index.html', 'app.js', 'vendor/chart.umd.js', 'fonts/fonts.css', 'manifest.webmanifest',
   'icon.svg', 'favicon.svg', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'icons/favicon-32.png'];
 self.addEventListener('install', e => {

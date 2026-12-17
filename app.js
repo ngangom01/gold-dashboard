@@ -500,9 +500,10 @@ function chgCell(o,ccy){ if(!o) return '—'; const d=o.now-o.start, p=o.start?d
 function renderPortfolio(){
   const el=$('pfPage'); if(!el||S.page!=='portfolio') return;
   S._pts=seriesPoints();
-  if(vaultLocked()){ el.innerHTML=`<div class="section-h"><h2>My gold</h2></div><div class="card empty"><div style="font-size:34px" aria-hidden="true">🔒</div><h2>My gold is locked</h2><p>Enter your passcode to open your holdings on this device.</p>
+  if(vaultLocked()){ el.innerHTML=`<div class="section-h"><h2>My gold</h2></div><div class="card empty"><div style="font-size:34px" aria-hidden="true">🔒</div><h2>My gold is locked</h2>${S.vault.face?'<button class="btn" id="faceBtn" style="margin:6px auto 14px;display:inline-flex;gap:8px;align-items:center"><span aria-hidden="true">◉</span> Unlock with Face ID</button><p class="note" style="margin:0 0 10px">or use your passcode</p>':'<p>Enter your passcode to open your holdings on this device.</p>'}
       <form id="unlockForm" class="form" style="max-width:320px;margin:0 auto" autocomplete="off"><input name="pass" type="password" autocomplete="current-password" placeholder="Passcode" aria-label="Passcode" required><button class="btn" type="submit">Unlock</button><p id="unlockErr" class="err" role="alert"></p></form>
       <p class="privacy"><a href="#portfolio" id="forgotPass">Forgot passcode?</a></p></div>`;
+    if($('faceBtn')) $('faceBtn').onclick=async()=>{ $('unlockErr').textContent=''; try{ await faceUnlock(); renderPortfolio(); syncSoon(); }catch(e){ $('unlockErr').textContent=e.name==='NotAllowedError'?'Face ID was cancelled. Try again or use your passcode.':(e.message||'Face ID failed. Use your passcode.'); } };
     $('unlockForm').onsubmit=async e=>{ e.preventDefault(); $('unlockErr').textContent='Unlocking…'; const ok=await vaultUnlock(e.target.pass.value); if(!ok){ $('unlockErr').textContent='Wrong passcode'; return; } renderPortfolio(); syncSoon(); };
     $('forgotPass').onclick=e=>{ e.preventDefault(); const a=e.target; if(!a.dataset.armed){ a.dataset.armed='1'; a.textContent='Tap again to erase this device’s copy (reconnect Sync to restore it)'; return; } vaultReset(); renderPortfolio(); toast('Erased. Reconnect Sync to restore your holdings'); };
     return; }
@@ -706,21 +707,68 @@ async function vaultDerive(pass,salt,iter){ if(!(window.crypto&&crypto.subtle)) 
 async function seal(obj,key=S.vaultKey){ const iv=crypto.getRandomValues(new Uint8Array(12)); const ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},key,TE.encode(JSON.stringify(obj)))); return {iv:toB64(iv),ct:toB64(ct)}; }
 async function unseal(box,key=S.vaultKey){ return JSON.parse(TD.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:fromB64(box.iv)},key,fromB64(box.ct)))); }
 const vaultLocked=()=>!!S.vault&&!S.vaultKey;
-async function vaultCreate(pass){
-  const salt=crypto.getRandomValues(new Uint8Array(16)), iter=310000, key=await vaultDerive(pass,salt,iter);
-  S.vault={salt:toB64(salt),iter,check:await seal('aurum',key)}; S.vaultKey=key; save('vault',S.vault);
+// Vault v2: a random data key encrypts the data; the passcode and (optionally) a Face ID passkey each "wrap" that key.
+const rnd=n=>crypto.getRandomValues(new Uint8Array(n));
+const importDEK=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
+async function useDEK(raw){ S.dekRaw=raw; S.vaultKey=await importDEK(raw); }
+async function loadVaultData(){ const pe=load('portfolio.enc',null), se=load('sync.enc',null);
+  S.pf=pe?await unseal(pe):[]; S.sync=se?await unseal(se):null; S.syncState={status:S.sync?'idle':'off',at:null,msg:''}; }
+async function wrapPass(pass){ const salt=rnd(16), iter=310000, kek=await vaultDerive(pass,salt,iter); return {salt:toB64(salt),iter,box:await seal(toB64(S.dekRaw),kek)}; }
+async function vaultCreate(pass){   // new vault, or a new passcode for the current one (keeps Face ID)
+  if(!S.vaultKey||!S.dekRaw) await useDEK(rnd(32));
+  const face=S.vault&&S.vault.v===2?S.vault.face:undefined;
+  S.vault={v:2,pass:await wrapPass(pass),face,check:await seal('aurum')}; save('vault',S.vault);
   await savePf(); await saveSync(S.sync);
 }
 async function vaultUnlock(pass){
-  const key=await vaultDerive(pass,fromB64(S.vault.salt),S.vault.iter);
-  try{ if(await unseal(S.vault.check,key)!=='aurum') return false; }catch(e){ return false; }
-  S.vaultKey=key; const pe=load('portfolio.enc',null), se=load('sync.enc',null);
-  S.pf=pe?await unseal(pe):[]; S.sync=se?await unseal(se):null; S.syncState={status:S.sync?'idle':'off',at:null,msg:''};
-  return true;
+  try{
+    if(S.vault.v!==2){                       // v1 vault: key came straight from the passcode → upgrade to v2
+      const key=await vaultDerive(pass,fromB64(S.vault.salt),S.vault.iter);
+      if(await unseal(S.vault.check,key)!=='aurum') return false;
+      S.vaultKey=key; await loadVaultData(); S.vaultKey=null; S.dekRaw=null;
+      await vaultCreate(pass); return true;
+    }
+    const kek=await vaultDerive(pass,fromB64(S.vault.pass.salt),S.vault.pass.iter);
+    await useDEK(fromB64(await unseal(S.vault.pass.box,kek)));
+  }catch(e){ S.vaultKey=null; S.dekRaw=null; return false; }
+  await loadVaultData(); return true;
 }
-function vaultLock(){ if(!S.vault) return; S.vaultKey=null; S.pf=[]; S.sync=null; S.syncState={status:'off'}; document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); renderPortfolio(); }
-function vaultReset(){ ['vault','portfolio.enc','sync.enc','portfolio','sync'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.pf=[]; S.sync=null; S.syncState={status:'off'}; }
-async function vaultOff(){ const pf=S.pf, sy=S.sync; ['vault','portfolio.enc','sync.enc'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.pf=pf; await savePf(); await saveSync(sy); }
+/* ----- Face ID / Touch ID unlock via a passkey with the WebAuthn PRF extension ----- */
+async function faceAvailable(){
+  try{ if(!window.PublicKeyCredential||!crypto.subtle) return false;
+    if(PublicKeyCredential.getClientCapabilities){ const c=await PublicKeyCredential.getClientCapabilities(); if(c&&c['extension:prf']===false) return false; }
+    return await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); }catch(e){ return false; }
+}
+async function prfKEK(out){ const base=await crypto.subtle.importKey('raw',out,'HKDF',false,['deriveKey']);
+  return crypto.subtle.deriveKey({name:'HKDF',hash:'SHA-256',salt:new Uint8Array(32),info:TE.encode('aurum my gold face id')},base,{name:'AES-GCM',length:256},false,['encrypt','decrypt']); }
+async function prfGet(credId,salt){
+  const cred=await navigator.credentials.get({publicKey:{challenge:rnd(32),rpId:location.hostname,userVerification:'required',timeout:60000,
+    allowCredentials:credId?[{type:'public-key',id:credId}]:[],extensions:{prf:{eval:{first:salt}}}}});
+  const r=cred.getClientExtensionResults().prf; if(!r||!r.results||!r.results.first) throw new Error('This device can’t use Face ID to unlock encrypted data. It needs iOS 18.4 or newer, or macOS 15 with iCloud Keychain.');
+  return {out:new Uint8Array(r.results.first),id:new Uint8Array(cred.rawId)};
+}
+async function faceEnroll(){
+  if(!S.vaultKey||!S.dekRaw) throw new Error('Unlock with your passcode first');
+  const salt=rnd(32), dev=/iPhone|iPad/.test(navigator.userAgent)?'iPhone':/Mac/.test(navigator.userAgent)?'Mac':'device';
+  const cred=await navigator.credentials.create({publicKey:{challenge:rnd(32),rp:{name:'Aurum',id:location.hostname},
+    user:{id:rnd(16),name:`Aurum · My gold (${dev})`,displayName:`Aurum · My gold (${dev})`},
+    pubKeyCredParams:[{type:'public-key',alg:-7},{type:'public-key',alg:-257}],timeout:60000,
+    authenticatorSelection:{authenticatorAttachment:'platform',residentKey:'required',userVerification:'required'},
+    extensions:{prf:{eval:{first:salt}}}}});
+  const ext=cred.getClientExtensionResults().prf, id=new Uint8Array(cred.rawId);
+  if(ext&&ext.enabled===false) throw new Error('This device can’t use Face ID to unlock encrypted data. It needs iOS 18.4 or newer, or macOS 15 with iCloud Keychain.');
+  let out=ext&&ext.results&&ext.results.first?new Uint8Array(ext.results.first):null;
+  if(!out) out=(await prfGet(id,salt)).out;      // some devices only return the secret on sign-in: confirm once more
+  S.vault.face={credId:toB64(id),salt:toB64(salt),box:await seal(toB64(S.dekRaw),await prfKEK(out))}; save('vault',S.vault);
+}
+async function faceUnlock(){
+  const f=S.vault.face, r=await prfGet(fromB64(f.credId),fromB64(f.salt));
+  await useDEK(fromB64(await unseal(f.box,await prfKEK(r.out)))); await loadVaultData();
+}
+function faceRemove(){ if(S.vault){ delete S.vault.face; save('vault',S.vault); } }
+function vaultLock(){ if(!S.vault) return; S.vaultKey=null; S.dekRaw=null; S.pf=[]; S.sync=null; S.syncState={status:'off'}; document.querySelectorAll('.drawer.on').forEach(d=>d.classList.remove('on')); renderPortfolio(); }
+function vaultReset(){ ['vault','portfolio.enc','sync.enc','portfolio','sync'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.dekRaw=null; S.pf=[]; S.sync=null; S.syncState={status:'off'}; }
+async function vaultOff(){ const pf=S.pf, sy=S.sync; ['vault','portfolio.enc','sync.enc'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.dekRaw=null; S.pf=pf; await savePf(); await saveSync(sy); }
 async function savePf(){ if(S.vault){ if(!S.vaultKey) return; save('portfolio.enc',await seal(S.pf)); localStorage.removeItem('aurum.portfolio'); } else save('portfolio',S.pf); }
 async function saveSync(cfg){ S.sync=cfg; if(S.vault){ if(!S.vaultKey) return; if(cfg) save('sync.enc',await seal(cfg)); else localStorage.removeItem('aurum.sync.enc'); localStorage.removeItem('aurum.sync'); } else save('sync',cfg); }
 let hiddenAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(S.vaultKey&&hiddenAt&&Date.now()-hiddenAt>15*60000) vaultLock(); });
@@ -783,7 +831,8 @@ function passOK(f,errEl){ if(f.pass.value.length<6){ errEl.textContent='Use at l
 function renderSyncPanel(){
   const el=$('syncBody'); if(!el) return; const c=S.sync, st=S.syncState;
   if(vaultLocked()){ el.innerHTML='<p style="color:var(--muted);font-size:13px;margin-top:10px">Unlock My gold first.</p>'; return; }
-  const lock=S.vault?`<div class="set"><h4>Passcode lock · on</h4><p class="note" style="margin-top:0">Your Sync key and holdings are encrypted on this device. It locks when you reload and after 15 minutes in the background.</p>
+  const lock=S.vault?`<div class="set"><h4>Passcode lock · on</h4><p class="note" style="margin-top:0">Your Sync key and holdings are encrypted on this device. My gold locks when you reload and after 15 minutes in the background.</p>
+      <div class="faceRow" id="faceRow">${S.vault&&S.vault.face?'<p style="font-size:13px;margin:0 0 10px">◉ <b>Face ID unlock · on</b> on this device. Your passcode still works as a backup.</p><button class="btn ghost" id="faceOff" style="margin-bottom:12px">Remove Face ID</button>':'<button class="btn" id="faceOn" style="margin-bottom:12px" hidden>◉ Set up Face ID unlock</button><p class="err" id="faceErr" role="alert"></p>'}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="vLock">Lock now</button><button class="btn ghost" id="vChange">Change passcode</button><button class="btn ghost" id="vOff">Turn off</button></div>
       <form class="form" id="vChangeForm" hidden>${passFields}<div><button class="btn" type="submit">Save new passcode</button></div><p class="err" id="vErr"></p></form></div>`
     :`<div class="set"><h4>Passcode lock · off</h4><p class="note" style="margin-top:0">All your apps on ngangom01.github.io share one storage area. A passcode encrypts your Sync key and holdings so other apps can't read them.</p>
@@ -801,6 +850,9 @@ function renderSyncPanel(){
       </form></div>`;
   el.innerHTML=lock+sync;
   if($('vLock')) $('vLock').onclick=()=>{ vaultLock(); toast('Locked'); };
+  if($('faceOn')) faceAvailable().then(ok=>{ if(ok&&$('faceOn')) $('faceOn').hidden=false; });
+  if($('faceOn')) $('faceOn').onclick=async()=>{ $('faceErr').textContent=''; try{ await faceEnroll(); toast('Face ID unlock is on'); renderSyncPanel(); }catch(e){ $('faceErr').textContent=e.name==='NotAllowedError'?'Face ID setup was cancelled.':(e.message||String(e)); } };
+  if($('faceOff')) $('faceOff').onclick=()=>{ faceRemove(); toast('Face ID unlock removed. You can also delete the "Aurum" passkey in Settings → Passwords'); renderSyncPanel(); };
   if($('vChange')) $('vChange').onclick=()=>{ $('vChangeForm').hidden=false; };
   if($('vChangeForm')) $('vChangeForm').onsubmit=async e=>{ e.preventDefault(); if(!passOK(e.target,$('vErr'))) return; await vaultCreate(e.target.pass.value); toast('Passcode changed'); renderSyncPanel(); };
   if($('vOff')) $('vOff').onclick=async()=>{ const b=$('vOff'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to store unencrypted'; return; } await vaultOff(); toast('Passcode lock turned off'); renderSyncPanel(); renderPortfolio(); };
