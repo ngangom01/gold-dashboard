@@ -508,7 +508,7 @@ function renderPortfolio(){
     $('forgotPass').onclick=e=>{ e.preventDefault(); const a=e.target; if(!a.dataset.armed){ a.dataset.armed='1'; a.textContent='Tap again to erase this device’s copy (reconnect Sync to restore it)'; return; } vaultReset(); renderPortfolio(); toast('Erased. Reconnect Sync to restore your holdings'); };
     return; }
   const all_=pfHoldings(), items=all_.filter(i=>pfHeld(i)>0), P=primary(), live=livePt();
-  const banner=!S.vault&&(S.sync||all_.length)?`<div class="card warnbox"><b>Protect your holdings with a passcode.</b> All your apps on ngangom01.github.io share one storage area, so another app could read this data and your Sync key. A passcode encrypts both on this device. <button class="btn" id="pfProtect" style="margin-top:10px">Set a passcode</button></div>`:'';
+  const banner=!S.vault&&(S.sync||all_.length)?`<div class="card warnbox"><b>Protect your holdings with a passcode.</b> Without one, your holdings sit readable on this device and the Sync key is kept only until you close the app. A passcode encrypts both and keeps Sync connected. <button class="btn" id="pfProtect" style="margin-top:10px">Set a passcode</button></div>`:'';
   const head=`<div class="section-h"><h2>My gold</h2><div class="pf-actions"><button class="btn ghost" id="pfSyncBtn" title="Sync between devices"><span class="sdot" id="pfSyncDot"></span><span id="pfSyncTxt">Sync</span></button><div class="seg" id="pfModeSeg"><button data-m="market">Market value</button><button data-m="buyback">Buy-back value</button></div><button class="btn" id="pfAdd">+ Add</button>${S.vault?'<button class="iconbtn" id="pfLock" title="Lock now" aria-label="Lock My gold">🔒</button>':''}</div></div>`+banner;
   if(!all_.length){
     el.innerHTML=head+`<div class="card empty"><h2>Track your gold</h2><p>Add your bars, coins and jewellery in India and Germany. Enter weights in grams or San, the carat, the purchase date and what you paid in rupees or euro. The portfolio is valued live and shows how it's doing by day, week, month, year and since purchase.</p><button class="btn" id="pfAdd2">+ Add your first piece</button><p class="privacy">Your holdings stay on this device (encrypted if you set a passcode). With Sync they're also kept in your private repo. They're never stored in this public site's repo.</p><div class="pf-actions" style="justify-content:center"><button class="btn ghost" id="pfImport">Import backup</button></div></div>`;
@@ -698,7 +698,9 @@ const TE=new TextEncoder(), TD=new TextDecoder();
 const toB64=u=>{ let t=''; for(let i=0;i<u.length;i+=0x8000) t+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(t); };
 const fromB64=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
 S.vault=load('vault',null); S.vaultKey=null;
-S.sync=S.vault?null:load('sync',null);
+// The Sync key is never stored readable: with a passcode it's sealed in sync.enc; without one it lives in memory
+// for this visit only. A readable copy left by an older version is used for this visit, then removed.
+S.sync=S.vault?null:load('sync',null); localStorage.removeItem('aurum.sync');
 if(S.vault) S.pf=[];
 S.syncState={status:S.sync?'idle':'off', at:null, msg:''};
 S.pf.forEach(i=>{ if(!i.id) i.id=newId(); if(!i.updated) i.updated=1; });
@@ -770,7 +772,7 @@ function vaultLock(){ if(!S.vault) return; S.vaultKey=null; S.dekRaw=null; S.pf=
 function vaultReset(){ ['vault','portfolio.enc','sync.enc','portfolio','sync'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.dekRaw=null; S.pf=[]; S.sync=null; S.syncState={status:'off'}; }
 async function vaultOff(){ const pf=S.pf, sy=S.sync; ['vault','portfolio.enc','sync.enc'].forEach(k=>localStorage.removeItem('aurum.'+k)); S.vault=null; S.vaultKey=null; S.dekRaw=null; S.pf=pf; await savePf(); await saveSync(sy); }
 async function savePf(){ if(S.vault){ if(!S.vaultKey) return; save('portfolio.enc',await seal(S.pf)); localStorage.removeItem('aurum.portfolio'); } else save('portfolio',S.pf); }
-async function saveSync(cfg){ S.sync=cfg; if(S.vault){ if(!S.vaultKey) return; if(cfg) save('sync.enc',await seal(cfg)); else localStorage.removeItem('aurum.sync.enc'); localStorage.removeItem('aurum.sync'); } else save('sync',cfg); }
+async function saveSync(cfg){ S.sync=cfg; localStorage.removeItem('aurum.sync'); if(S.vault){ if(!S.vaultKey) return; if(cfg) save('sync.enc',await seal(cfg)); else localStorage.removeItem('aurum.sync.enc'); } }
 let hiddenAt=0; document.addEventListener('visibilitychange',()=>{ if(document.hidden) hiddenAt=Date.now(); else if(S.vaultKey&&hiddenAt&&Date.now()-hiddenAt>15*60000) vaultLock(); });
 
 /* ---------- sync: holdings, sales, pricing settings and alerts via a private GitHub repo ---------- */
@@ -835,7 +837,7 @@ function renderSyncPanel(){
       <div class="faceRow" id="faceRow">${S.vault&&S.vault.face?'<p style="font-size:13px;margin:0 0 10px">◉ <b>Face ID unlock · on</b> on this device. Your passcode still works as a backup.</p><button class="btn ghost" id="faceOff" style="margin-bottom:12px">Remove Face ID</button>':'<button class="btn" id="faceOn" style="margin-bottom:12px" hidden>◉ Set up Face ID unlock</button><p class="err" id="faceErr" role="alert"></p>'}</div>
       <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn ghost" id="vLock">Lock now</button><button class="btn ghost" id="vChange">Change passcode</button><button class="btn ghost" id="vOff">Turn off</button></div>
       <form class="form" id="vChangeForm" hidden>${passFields}<div><button class="btn" type="submit">Save new passcode</button></div><p class="err" id="vErr"></p></form></div>`
-    :`<div class="set"><h4>Passcode lock · off</h4><p class="note" style="margin-top:0">All your apps on ngangom01.github.io share one storage area. A passcode encrypts your Sync key and holdings so other apps can't read them.</p>
+    :`<div class="set"><h4>Passcode lock · off</h4><p class="note" style="margin-top:0">A passcode encrypts your Sync key and holdings on this device. Without one, the Sync key is kept only until you close the app.</p>
       <form class="form" id="vOnForm">${passFields}<div><button class="btn" type="submit">Turn on</button></div><p class="err" id="vErr"></p></form></div>`;
   const sync=c?`<div class="set"><h4>Sync · connected</h4><p class="note" style="margin-top:0">Private repo <b style="color:var(--text)">${esc(c.owner)}/${esc(c.repo)}</b>${c.added?' · key added '+new Date(c.added).toLocaleDateString(LOC(),{dateStyle:'medium'}):''}. Holdings, sales, pricing settings and price alerts are kept in step on every device.</p>
       <p style="font-size:13px">${st.status==='err'?`<span class="err">⚠ ${esc(st.msg)}</span>`:st.status==='busy'?'Syncing…':st.at?'Last synced '+st.at.toLocaleTimeString(LOC(), {hour:'2-digit',minute:'2-digit'}):'Not synced yet'}</p>
@@ -855,7 +857,7 @@ function renderSyncPanel(){
   if($('faceOff')) $('faceOff').onclick=()=>{ faceRemove(); toast('Face ID unlock removed. You can also delete the "Aurum" passkey in Settings → Passwords'); renderSyncPanel(); };
   if($('vChange')) $('vChange').onclick=()=>{ $('vChangeForm').hidden=false; };
   if($('vChangeForm')) $('vChangeForm').onsubmit=async e=>{ e.preventDefault(); if(!passOK(e.target,$('vErr'))) return; await vaultCreate(e.target.pass.value); toast('Passcode changed'); renderSyncPanel(); };
-  if($('vOff')) $('vOff').onclick=async()=>{ const b=$('vOff'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again to store unencrypted'; return; } await vaultOff(); toast('Passcode lock turned off'); renderSyncPanel(); renderPortfolio(); };
+  if($('vOff')) $('vOff').onclick=async()=>{ const b=$('vOff'); if(!b.dataset.armed){ b.dataset.armed='1'; b.textContent='Tap again: holdings unencrypted, Sync key not kept'; return; } await vaultOff(); toast('Passcode lock turned off'); renderSyncPanel(); renderPortfolio(); };
   if($('vOnForm')) $('vOnForm').onsubmit=async e=>{ e.preventDefault(); if(!passOK(e.target,$('vErr'))) return; await vaultCreate(e.target.pass.value); toast('Passcode lock is on'); renderSyncPanel(); renderPortfolio(); };
   if($('syncGo')) $('syncGo').onclick=syncNow;
   if($('syncOff')) $('syncOff').onclick=async()=>{ await saveSync(null); S.syncState={status:'off'}; syncBadge(); renderSyncPanel(); toast('This device is no longer syncing'); };
