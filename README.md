@@ -2,7 +2,7 @@
 
 Live 24-carat gold prices per gram, per San (2.915953 g) and per 10 g / 20 g bar, for Shanghai, Mumbai, Frankfurt, London and New York. Prices are shown in INR, EUR and USD, alongside each market's local currency. A private **My gold** page tracks your own bars, coins, jewellery and gold ETFs in India and Germany.
 
-**Live site:** https://ngangom01.github.io/gold-dashboard/
+**Live site:** https://gold.ngangom.org.uk/ (its own web address, so no other app shares its browser storage)
 
 Works on phone and desktop, in **English or German**, and **offline** with the last saved prices. On iPhone, use Share → *Add to Home Screen* to install it as the **Aurum** app with its own icon.
 
@@ -44,7 +44,7 @@ Number fields accept German and English formats, for example `2,5` or `2.5`, and
 - **Sales and realised gains:** open a piece → **Record a sale** (date, pieces or units sold, amount received after fees). Partial sales are supported, and the rest keeps its original cost. **Sold · realised** lists every sale with its gain or loss and holding period, plus totals per year.
 - **Tax timing** (general rules, not tax advice): each piece shows when a sale becomes tax-free in Germany (held more than 1 year, for physical gold and gold ETCs such as Xetra-Gold) or long-term in India (physical gold after 24 months at 12.5%, listed gold ETFs after 12 months). Each sale is tagged too.
 - **Currency conversion:** INR ↔ EUR at today's live rate.
-- **Passcode lock:** all apps on `ngangom01.github.io` share one browser storage area, so the Sync key and holdings are **encrypted** on the device (AES-256-GCM, with the key derived from your passcode via PBKDF2-SHA-256, 310,000 rounds). My gold locks on reload and after 15 minutes in the background. **Face ID / Touch ID unlock** (Passcode & sync → *Set up Face ID unlock*) uses a passkey in iCloud Keychain with the WebAuthn PRF extension (iOS 18.4+, macOS 15+). A random data key encrypts everything, and both the passcode and the passkey can unlock it, so the passcode always works as a backup. A forgotten passcode can't be recovered: erase this device's copy and reconnect Sync to restore it.
+- **Passcode lock:** the Sync key is never stored readable: with a passcode the key and holdings are **encrypted** on the device; without one the key is kept only until the app closes (AES-256-GCM, with the key derived from your passcode via PBKDF2-SHA-256, 310,000 rounds). My gold locks on reload and after 15 minutes in the background. **Face ID / Touch ID unlock** (Passcode & sync → *Set up Face ID unlock*) uses a passkey in iCloud Keychain with the WebAuthn PRF extension (iOS 18.4+, macOS 15+). A random data key encrypts everything, and both the passcode and the passkey can unlock it, so the passcode always works as a backup. A forgotten passcode can't be recovered: erase this device's copy and reconnect Sync to restore it.
 - **Storage and sync**
   - Holdings are saved (encrypted) in the browser of each device, never in this public repo.
   - **Sync** (button on the My gold page) keeps holdings, sales, pricing settings and price alerts in step through a **private** repo, `ngangom01/gold-portfolio-data`, file `portfolio.json`. Each device needs a fine-grained GitHub token limited to that repo with *Contents: Read and write*. A 1-year expiry is recommended. The token is stored only in that device's browser, encrypted with the passcode.

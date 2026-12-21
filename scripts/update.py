@@ -274,7 +274,7 @@ def check_alerts(ticks):
                     try:
                         req = urllib.request.Request(f"https://ntfy.sh/{topic}", data=msg.encode(), method="POST",
                                                      headers={"Title": "Aurum gold alert", "Tags": "chart_with_downwards_trend" if op == "<" else "chart_with_upwards_trend",
-                                                              "Click": "https://ngangom01.github.io/gold-dashboard/"})
+                                                              "Click": "https://gold.ngangom.org.uk/"})
                         urllib.request.urlopen(req, timeout=15).read()
                         log(f"alert sent: {ccy}{op}{lvl}")
                     except Exception as e:
